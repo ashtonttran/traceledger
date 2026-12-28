@@ -1,0 +1,48 @@
+{
+  "scope": "Phase 1 official source smoke import; not a benchmark",
+  "reported_date": "2026-12-27",
+  "python": "3.12.10",
+  "postgresql": "17.12",
+  "manifest": {
+    "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+    "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+    "origin": "PUBLIC",
+    "rules_version": "source-v1",
+    "selection": {
+      "mode": "EXACT_PREFIX",
+      "limit": 10000,
+      "order": "workbook sheet ordinal, then physical row ordinal; header row excluded"
+    },
+    "synthetic_fixture": null,
+    "citation": "Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "transformation_notice": "TraceLedger parses GBP values with decimal arithmetic and rounds line amounts half-up to pence. Missing customers remain UNKNOWN; ambiguous returns and invalid values are quarantined. Repeated source rows are preserved. No fulfillment, payment, approval or GL history is inferred.",
+    "source_count": 10000,
+    "accepted_count": 9797,
+    "quarantined_count": 203,
+    "excluded_count": 0,
+    "accepted_unique_invoices": 365,
+    "sheets": [
+      {
+        "name": "Year 2009-2010",
+        "ordinal": 1,
+        "selected_rows": 10000
+      }
+    ],
+    "profile": {
+      "cancellation_code": 175,
+      "missing_customer": 2805,
+      "missing_description": 16,
+      "negative_quantity": 193,
+      "repeated_line_occurrences_beyond_first": 94,
+      "unusual_price": 28
+    }
+  },
+  "manifest_sha256": "7e9cc2d11ba75b903e41ddb642e51099ed1d942168e350281dc521ce4b39b15f",
+  "independent_stored_dispositions": {
+    "ACCEPTED": 9797,
+    "QUARANTINED": 203
+  },
+  "accepted_amount_gbp": "201022.28",
+  "idempotent_rerun": "passed"
+}

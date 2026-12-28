@@ -4,8 +4,7 @@ An independent portfolio simulation of order-to-cash migration, automated UAT an
 audit assurance. Uses public invoice-line data and clearly labeled synthetic fixtures.
 It has no employer data, production ERP connections or real payment processing.
 
-**Phase 1 is implemented.** The Docker startup gate is pending because Docker is not
-installed on the implementation host. Phase 2 has not started and requires owner approval.
+**Phase 1 is implemented.** Phase 2 has not started.
 See the [phase plan](docs/IMPLEMENTATION_PLAN.md), [acceptance status](docs/PROGRESS.md)
 and [limitations](docs/DEFECTS.md). There is no product dashboard yet.
 

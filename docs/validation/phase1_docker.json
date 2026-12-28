@@ -1,0 +1,186 @@
+{
+  "reported_date": "2026-12-27",
+  "timezone": "America/Chicago",
+  "scope": "Phase 1 Docker startup and automated quality gate; no benchmark claims",
+  "docker_engine": "29.10.2",
+  "docker_compose": "5.8.1",
+  "python_in_container": "Python 3.12.10",
+  "services": {
+    "api": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    },
+    "db": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    },
+    "migrate": {
+      "state": "exited",
+      "health": "",
+      "exit_code": 0
+    }
+  },
+  "http_health": {
+    "live": {
+      "http_status": 200,
+      "body": {
+        "status": "alive",
+        "phase": 1
+      }
+    },
+    "ready": {
+      "http_status": 200,
+      "body": {
+        "status": "ready",
+        "schema_revision": "0001"
+      }
+    }
+  },
+  "database": {
+    "postgresql": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "schema_revision": "0001",
+    "tcp_sql_result": 1,
+    "sealed_snapshots": 2,
+    "test_databases_remaining": 0,
+    "runtime_has_pytest": false
+  },
+  "tests": {
+    "scope": "Phase 1 Docker automated gate",
+    "disposable_database": true,
+    "passed": true,
+    "pytest_exit_code": 0,
+    "tests": 52,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "postgresql_integration_cases": 22,
+    "other_cases": 30,
+    "junit_sha256": "a7084f153f12a100b9291f7a5754baf0369688b8c31feef17eff230993bbbc41",
+    "observed_dependency_deprecation_warnings": 1
+  },
+  "checks": {
+    "compose_config": "passed",
+    "all_images_build": "passed",
+    "empty_database_migration": "passed",
+    "migration_rerun": "passed",
+    "restart_persistence": "passed",
+    "lint": "passed",
+    "format": "passed",
+    "frozen_lock": "passed",
+    "test_database_cleanup": "passed"
+  },
+  "ingestion_validation": {
+    "scope": "Phase 1 Compose ingestion and storage validation; not a benchmark",
+    "cases": {
+      "synthetic": {
+        "manifest": {
+          "origin": "SYNTHETIC",
+          "sheets": [
+            {
+              "name": "SYNTHETIC_A",
+              "ordinal": 1,
+              "selected_rows": 6
+            },
+            {
+              "name": "SYNTHETIC_B",
+              "ordinal": 2,
+              "selected_rows": 4
+            }
+          ],
+          "license": "CC0-1.0 (synthetic fixture)",
+          "profile": {
+            "unusual_price": 2,
+            "missing_customer": 1,
+            "cancellation_code": 1,
+            "negative_quantity": 2,
+            "missing_description": 1,
+            "repeated_line_occurrences_beyond_first": 1
+          },
+          "citation": "TraceLedger seeded synthetic fixture; not historical transactions",
+          "selection": {
+            "mode": "FULL",
+            "limit": null,
+            "order": "workbook sheet ordinal, then physical row ordinal; header row excluded"
+          },
+          "file_sha256": "de97943f91b6f6ab9aeb0ad5e4a2d92ec899b41dd66b88f8e74d9fd48b264264",
+          "snapshot_id": "592b25e7cd3e4d013103e90f2e9bd57c60a88ce3038c4290ebe6a32bd3e43240",
+          "source_count": 10,
+          "rules_version": "source-v1",
+          "accepted_count": 5,
+          "excluded_count": 0,
+          "quarantined_count": 5,
+          "synthetic_fixture": {
+            "seed": 42,
+            "version": "synthetic-source-v1"
+          },
+          "transformation_notice": "TraceLedger parses GBP values with decimal arithmetic and rounds line amounts half-up to pence. Missing customers remain UNKNOWN; ambiguous returns and invalid values are quarantined. Repeated source rows are preserved. No fulfillment, payment, approval or GL history is inferred.",
+          "accepted_unique_invoices": 4
+        },
+        "manifest_sha256": "31a1b70078b561adc3b85914d353ea6733265ebdc3559aa08eb7f9389e92f0e4",
+        "stored_amount_gbp": "10004.78",
+        "stored_dispositions": {
+          "ACCEPTED": 5,
+          "QUARANTINED": 5
+        },
+        "idempotent_rerun": "passed",
+        "sealed": true
+      },
+      "public_10k": {
+        "manifest": {
+          "origin": "PUBLIC",
+          "sheets": [
+            {
+              "name": "Year 2009-2010",
+              "ordinal": 1,
+              "selected_rows": 10000
+            }
+          ],
+          "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+          "profile": {
+            "unusual_price": 28,
+            "missing_customer": 2805,
+            "cancellation_code": 175,
+            "negative_quantity": 193,
+            "missing_description": 16,
+            "repeated_line_occurrences_beyond_first": 94
+          },
+          "citation": "Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D",
+          "selection": {
+            "mode": "EXACT_PREFIX",
+            "limit": 10000,
+            "order": "workbook sheet ordinal, then physical row ordinal; header row excluded"
+          },
+          "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+          "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+          "source_count": 10000,
+          "rules_version": "source-v1",
+          "accepted_count": 9797,
+          "excluded_count": 0,
+          "quarantined_count": 203,
+          "synthetic_fixture": null,
+          "transformation_notice": "TraceLedger parses GBP values with decimal arithmetic and rounds line amounts half-up to pence. Missing customers remain UNKNOWN; ambiguous returns and invalid values are quarantined. Repeated source rows are preserved. No fulfillment, payment, approval or GL history is inferred.",
+          "accepted_unique_invoices": 365
+        },
+        "manifest_sha256": "7e9cc2d11ba75b903e41ddb642e51099ed1d942168e350281dc521ce4b39b15f",
+        "stored_amount_gbp": "201022.28",
+        "stored_dispositions": {
+          "QUARANTINED": 203,
+          "ACCEPTED": 9797
+        },
+        "idempotent_rerun": "passed",
+        "sealed": true
+      }
+    },
+    "disposable_test_database_cleanup": "passed",
+    "database_api_restart_persistence": "passed"
+  },
+  "image_ids": {
+    "api": "sha256:9393eae08655dbfa64750e2a66ed94f666bd677e33099e799178da022c927d51",
+    "migrate": "sha256:b28a778ed340da925c7826d4554deb40288648dfbd95e1cf26571f0cacacf0d6",
+    "tools": "sha256:7a85210cc1523103bcf2c0eae334831e8d9723373e244afaa5362282bff9fc67",
+    "checks": "sha256:75805265e6366d87d8e5f20727efa93d26fae027c8435c688902e1a32791380e"
+  },
+  "github_hosted_ci": "not executed in this verification"
+}

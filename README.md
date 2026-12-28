@@ -1,120 +1,94 @@
-# TraceLedger
+# traceledger
 
-An independent portfolio simulation of order-to-cash migration, automated UAT and
-audit assurance. Uses public invoice-line data and clearly labeled synthetic fixtures.
-It has no employer data, production ERP connections or real payment processing.
+i'm building traceledger to check that sales records still match when they move from one system to another.
 
-**Phase 1 is implemented.** The Docker startup gate is pending because Docker is not
-installed on the implementation host. Phase 2 has not started and requires owner approval.
-See the [phase plan](docs/IMPLEMENTATION_PLAN.md), [acceptance status](docs/PROGRESS.md)
-and [limitations](docs/DEFECTS.md). There is no product dashboard yet.
+the idea is simple: follow a record from the original file through invoices, payments, and accounting entries. if something changes or goes missing, show where it happened and keep the test results in one place.
 
-## Start with Docker Compose
+this is a personal practice project. it uses public data and clearly marked made-up examples. the payment and accounting steps are planned for later phases.
 
-Requires Docker Engine/Desktop with Compose v2. Copy `.env.example` to `.env` and replace
-the password placeholder with a local development password. Never commit `.env`.
-The database is internal to Compose; only the API is published, on loopback.
+## where things stand
+
+**phase 1 is done. all 52 tests passed, including the docker checks.**
+
+the project can now:
+
+- start the app and database with docker.
+- import the public sales file or a small made-up sample.
+- keep the original file and record where each row came from.
+- separate usable rows from rows that need review.
+- check amounts, save file fingerprints, and safely handle repeat imports.
+
+there's no dashboard yet. phase 2 will start after approval.
+
+[see the results](docs/PROGRESS.md) | [see the plan](docs/IMPLEMENTATION_PLAN.md) | [see the current limits](docs/DEFECTS.md)
+
+## run it
+
+install docker desktop and make sure it's running. copy `.env.example` to `.env`, then set a local database password in `.env`.
+
+run these commands from the project folder in powershell:
 
 ```powershell
 Copy-Item .env.example .env
-# Edit .env before continuing.
+# set your password in .env before continuing
 New-Item -ItemType Directory -Force data/raw, artifacts
-docker compose config --quiet
 docker compose up --build --wait api
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
-docker compose run --rm tools fixture data/raw/SYNTHETIC.xlsx --seed 42
-docker compose run --rm tools ingest data/raw/SYNTHETIC.xlsx --origin SYNTHETIC --full
 ```
 
-Linux/macOS shell equivalents: `cp .env.example .env`, `mkdir -p data/raw artifacts`,
-`export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)` before running Compose data tasks, and use
-`curl --fail http://127.0.0.1:8000/health/ready`. UID/GID match bind-mount ownership;
-the application image itself runs as an unprivileged user. Windows defaults normally
-work with Docker Desktop mounts.
+if you already have a working `.env`, keep it and skip the copy command. keep that file private.
 
-The migration service must finish successfully before the API or tools start. Expected
-fixture outcome: **10 raw lines = 5 accepted + 5 quarantined + 0 excluded**, representing
-4 distinct accepted invoice numbers. A duplicate import returns the existing manifest.
-Fixtures and downloads refuse to overwrite existing paths: use a new filename for a
-different seed. `docker compose down` stops containers while retaining PostgreSQL volume.
+the health check should return `ready`. the app is at `http://127.0.0.1:8000`; the database stays inside docker.
 
-## Public dataset task
+## try the sample data
 
-Attribution: Chen, D. (2012). *Online Retail II* [Dataset]. UCI Machine Learning Repository.
-[DOI](https://doi.org/10.24432/C5CG6D),
-[official dataset page](https://archive.ics.uci.edu/dataset/502/online+retail+ii),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-UCI describes 1,067,371 invoice lines and cancellation identifiers beginning with C.
-One million source lines does not mean one million orders or journals.
+```powershell
+docker compose run --rm tools fixture data/raw/synthetic.xlsx --seed 42
+docker compose run --rm tools ingest data/raw/synthetic.xlsx --origin SYNTHETIC --full
+```
+
+expected result: **10 rows total, 5 accepted, 5 set aside for review, and 0 excluded**. the accepted rows cover 4 invoice numbers.
+
+use a new filename if that sample already exists. importing the same file again reuses the saved result.
+
+## run the tests
+
+```powershell
+docker compose --profile test run --build --rm checks
+```
+
+this runs the full phase 1 test suite in a separate, temporary database. it removes that test database afterward and saves the results in `artifacts/`. the check fails if a required test fails or is skipped.
+
+`db` and `api` stay running. `migrate`, `tools`, and `checks` finish and exit when their job is done. exit code `0` means success.
+
+stop the app with `docker compose down`. the saved database stays available for the next start.
+
+## where the public data comes from
+
+the source is [online retail ii](https://archive.ics.uci.edu/dataset/502/online+retail+ii), shared by daqing chen through the uci machine learning repository in 2012. it uses the [cc by 4.0 license](https://creativecommons.org/licenses/by/4.0/). [dataset citation](https://doi.org/10.24432/C5CG6D).
 
 ```powershell
 docker compose run --rm tools fetch-public data/raw/online_retail_II.xlsx
 docker compose run --rm tools ingest data/raw/online_retail_II.xlsx --origin PUBLIC --limit 10000
-# Later benchmark cohort; selects exactly one million RAW lines before validation:
-docker compose run --rm tools ingest data/raw/online_retail_II.xlsx --origin PUBLIC --limit 1000000
-# Alternative: --full for every source line. Never combine --full and --limit.
 ```
 
-`fetch-public --expected-sha256 <digest>` pins a previously trusted workbook. Without
-that option, the task records the actual digest rather than promising an upstream hash
-that UCI has not supplied. Only the official UCI ZIP is fetched. Downloads/raw archives
-are gitignored, content-addressed raw copies are retained, and every import declares its
-origin. `PUBLIC` is a caller's declaration that this is the official UCI workbook, not
-automatic verification that an arbitrary XLSX is public. Labeled generated fixtures
-cannot be imported as PUBLIC.
+the verified 10,000-row import accepted **9,797 rows** and set aside **203 for review**. none were excluded.
 
-**Transformation notice:** values are parsed into GBP Decimal fields; line totals round
-half-up to pence. Raw workbook values and physical row lineage remain available. Repeated
-lines are preserved. Missing customers are UNKNOWN. Ambiguous cancellations, negative
-quantities and invalid/unsupported values are quarantined without inventing orders or
-credits. No fulfillment, receipt, approval or GL history is inferred. See the full
-[data policy](docs/DATA_PROVENANCE.md).
+one row means one invoice line, not a whole order. the original file stays unchanged. amounts use exact decimal calculations and round to the nearest penny. rows with unclear returns or invalid values stay visible for review. missing customers get an explicit unknown status. repeated source lines are kept.
 
-## Python development and tests
+the public file doesn't tell us whether a customer actually paid, received an order, or got an approval. any examples of those steps will be marked as simulated data.
 
-Python 3.12 and uv **0.14.0** are used by the lock/image/CI. A native PostgreSQL 17
-installation can substitute for Docker for local backend tests.
+## more detail
 
-```powershell
-python -m pip install uv==0.14.0
-uv sync --frozen
-# Set standard libpq variables locally: PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE.
-# Or use DATABASE_URL=postgresql+psycopg://... with properly URL-escaped credentials.
-uv run alembic upgrade head
-uv run uvicorn traceledger.api:app --host 127.0.0.1 --port 8000
-```
+- [what passed](docs/PROGRESS.md)
+- [what comes next](docs/IMPLEMENTATION_PLAN.md)
+- [how the parts fit together](docs/ARCHITECTURE.md)
+- [why i made these choices](docs/DECISIONS.md)
+- [how the data is handled](docs/DATA_PROVENANCE.md)
+- [what the tests cover](docs/TEST_CATALOG.md)
+- [what has been measured](docs/BENCHMARKS.md)
+- [known issues and limits](docs/DEFECTS.md)
+- [other setup options](docs/DEVELOPMENT.md)
+- [full project requirements](TraceLedger_Project_Specification.md)
 
-Developer tasks are also available through `uv run traceledger`. Never use a production
-database. For integration tests, create a **separate empty test database** first, then:
-
-```powershell
-$env:TEST_DATABASE_URL='postgresql+psycopg://user:escaped-password@localhost:5432/traceledger_test'
-$env:TRACELEDGER_REQUIRE_POSTGRES='1'
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -ra
-```
-
-Tests apply migrations to that database and leave immutable fixture snapshots. They do
-not delete existing records; prefer a disposable test database. Repeated runs are safe
-because imports are idempotent. An unset test URL skips integration tests unless
-`TRACELEDGER_REQUIRE_POSTGRES=1`, which makes it fail. To run only offline unit tests:
-`uv run pytest -m "not integration"`. The small suite never downloads the public dataset.
-
-`GET /health/live` checks process liveness. `GET /health/ready` verifies PostgreSQL and
-the current Alembic revision. No business, UAT, or dashboard endpoints are stubbed.
-Public dataset fetching is a developer fixture task until dashboard upload in Phase 3.
-
-## Project documentation
-
-- [Implementation plan and approval boundaries](docs/IMPLEMENTATION_PLAN.md)
-- [Progress and acceptance criteria](docs/PROGRESS.md)
-- [Architecture and ERD](docs/ARCHITECTURE.md)
-- [Decisions](docs/DECISIONS.md)
-- [Test catalog and requirement links](docs/TEST_CATALOG.md)
-- [Data provenance and mapping policy](docs/DATA_PROVENANCE.md)
-- [Benchmarks and observed smoke results](docs/BENCHMARKS.md)
-- [Defects and limitations](docs/DEFECTS.md)
-
-The source specification remains authoritative. This project does not certify financial
-or regulatory compliance. Performance/detection claims will require Phase 6 measurements.
+this project hasn't been tested at the planned million-row size yet. it doesn't provide an audit opinion or certify accounting compliance.

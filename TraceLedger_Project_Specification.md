@@ -1,252 +1,268 @@
-# TraceLedger — Order-to-Cash UAT & Audit Engine
-## Product and technical specification | v0.1 | 27 December 2026
+# traceledger — order-to-cash uat & audit engine
 
-Status: proposed specification for approval; no implementation or benchmark results yet.
-Audience: portfolio reviewers, systems assurance engineers, financial systems teams and business UAT owners.
+this is the full requirements reference. start with the [readme](README.md) for the simple overview or [the plan](docs/IMPLEMENTATION_PLAN.md) for the build order.
 
-## 1. Product intent
+## a quick guide to the terms
 
-TraceLedger is a local, reproducible assurance workbench for an order-to-cash (O2C) migration. It turns business-user requirements and edge cases into executable browser and database tests, reconciles legacy and target financial records, captures evidence, manages defects and traces discrepancies through the integration pipeline.
+- order-to-cash: the steps from a sale to recording the money received.
+- uat: user acceptance testing; checking whether the app does what business users expect.
+- reconciliation: comparing records and amounts to see whether they match.
+- provenance and lineage: where a record came from and how it links to later steps.
+- quarantine: keeping a problem row aside with a reason, instead of dropping it.
+- idempotent: safe to repeat without creating extra records or financial effects.
+- ar: accounts receivable; the amount customers still owe.
+- gl: general ledger; the main set of accounting entries.
+- synthetic or simulated: made-up practice data, clearly marked as such.
+- manifest and hash: a saved summary and a fingerprint used to check for changes.
 
-The project reflects an internship workflow described by its owner: accounting end users proposed expected scenarios and edge cases; testers executed application interactions and verified the subledger and general ledger using SQL; a UAT tracker and issue tickets recorded results, with screenshots for failures; transaction tracing and root-cause investigation consumed the most time. This project uses no employer systems, data, screenshots, internal rules or proprietary tooling.
+## product and technical specification | v0.1 | 27 december 2026
 
-### Problem and hypothesis
+status: requirements reference. phase 1 is implemented; see [what passed](docs/PROGRESS.md) for the verified results. large-scale benchmarks haven't been run.
+audience: portfolio reviewers, systems assurance engineers, financial systems teams and business uat owners.
 
-A new order-to-cash platform can appear to work at the UI while losing, duplicating, misclassifying or misdating financial records downstream. Manual test evidence across a browser, SQL client and tracker makes defects expensive to diagnose. The workbench should make each requirement, test, event, assertion and finding traceable from one dashboard.
+## 1. product intent
 
-Hypothesis: deterministic testing, lineage-aware reconciliation and first-divergence attribution can reduce diagnosis effort compared with manually joining the source, target, AR subledger and GL. This hypothesis must be measured, not asserted as a production outcome.
+traceledger is a local, reproducible assurance workbench for an order-to-cash (o2c) migration. it turns business-user requirements and edge cases into executable browser and database tests, reconciles legacy and target financial records, captures evidence, manages defects and traces discrepancies through the integration pipeline.
 
-### Scope
+the project reflects an internship workflow described by its owner: accounting end users proposed expected scenarios and edge cases; testers executed application interactions and verified the subledger and general ledger using sql; a uat tracker and issue tickets recorded results, with screenshots for failures; transaction tracing and root-cause investigation consumed the most time. this project uses no employer systems, data, screenshots, internal rules or proprietary tooling.
 
-- Full migration and integration, from a simulated legacy sales system into a simulated target order, billing, accounts receivable (AR) and GL service.
-- Migration of historical invoice-line data; new target workflow testing after cutover.
-- Data reconciliation, business logic, financial controls, regression, access/authorization and exception handling.
-- Dashboard-only user experience: React frontend; Python API and execution workers; PostgreSQL.
-- Public invoice-line dataset plus explicitly labeled simulated missing workflow fields.
-- One-million-source-row benchmark; separately report unique invoices and generated downstream records.
-- Evidence, configurable tests, requirements traceability, defect lifecycle, risk scoring and CI/CD.
+### problem and hypothesis
 
-Not in scope: production ERP connectors or live credentials, payment processing, real invoices being sent, real customer identity, direct external TestRail/Jira integrations, formal audit opinions, statutory accounting compliance, AI-generated root causes, or reproducing any employer's interface. No public deployment or external users required.
+a new order-to-cash platform can appear to work at the ui while losing, duplicating, misclassifying or misdating financial records downstream. manual test evidence across a browser, sql client and tracker makes defects expensive to diagnose. the workbench should make each requirement, test, event, assertion and finding traceable from one dashboard.
 
-## 2. Public data and provenance
+hypothesis: deterministic testing, lineage-aware reconciliation and first-divergence attribution can reduce diagnosis effort compared with manually joining the source, target, ar subledger and gl. this hypothesis must be measured, not asserted as a production outcome.
 
-Primary candidate: Daqing Chen (2012), Online Retail II, UCI Machine Learning Repository, https://doi.org/10.24432/C5CG6D ; dataset page: https://archive.ics.uci.edu/dataset/502/online+retail+ii . UCI reports 1,067,371 rows, missing values, invoice number, stock code, description, quantity, invoice timestamp, unit price in GBP, customer ID and country. Cancellation identifiers begin with C (case-insensitive). License CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ .
+### scope
 
-Important: one million rows means invoice lines, not one million distinct orders, cash receipts or GL journals. The public data does not establish actual fulfillment, payment, approval, account mapping or GL history. All such fields and events must be generated by an independent simulator, tagged SIMULATED, and never described as historical facts.
+- full migration and integration, from a simulated legacy sales system into a simulated target order, billing, accounts receivable (ar) and gl service.
+- migration of historical invoice-line data; new target workflow testing after cutover.
+- data reconciliation, business logic, financial controls, regression, access/authorization and exception handling.
+- dashboard-only user experience: react frontend; python api and execution workers; postgresql.
+- public invoice-line dataset plus explicitly labeled simulated missing workflow fields.
+- one-million-source-row benchmark; separately report unique invoices and generated downstream records.
+- evidence, configurable tests, requirements traceability, defect lifecycle, risk scoring and ci/cd.
 
-Ingestion:
-- User imports the official XLSX through the dashboard, or a reproducible fixture-fetch task imports it for CI/benchmarking. No mandatory external dataset access for the small test suite.
-- Record input filename, source citation, license, SHA-256, sheet name and original row ordinal. Maintain original raw values and lineage; publish attribution and transformation notice.
-- Select exactly 1,000,000 raw rows deterministically in canonical sheet/row order; separately allow the full dataset. Do not cap the selection after silently filtering invalid records.
-- Parse dates and GBP decimals; preserve invoice numbers as text. Generate a stable line ID using file digest, sheet and row number; invoice number and stock code alone are not unique.
-- Profile missing customers, unusual prices, negative quantities, repeated lines and cancellation codes. Flag ambiguous records instead of assuming fraud or inventing a corresponding order. Preserve legitimate repeated lines; do not indiscriminately deduplicate.
-- Normalize cancellations to credit scenarios only when supported by documented mapping; unmatched returns and other ambiguous rows go to quarantine or a separately documented exception population. Missing customer IDs are retained with explicit unknown/status handling or quarantined under the scenario policy.
-- Emit accepted, quarantined and excluded totals; source count = accepted + quarantined + excluded. Benchmark includes ingestion of the full selected population and reports actual accepted processing count.
-- Generate synthetic order/fulfillment, AR, receipt/payment allocations, approval events, roles, GL journals and mapping tables using versioned, seeded rules. Currency GBP; no FX unless future extension.
-- Keep raw, normalized, simulated and fault-injected datasets distinguishable. Hash snapshot manifests; no source data modifications in place.
+not in scope: production erp connectors or live credentials, payment processing, real invoices being sent, real customer identity, direct external testrail/jira integrations, formal audit opinions, statutory accounting compliance, ai-generated root causes, or reproducing any employer's interface. no public deployment or external users required.
 
-## 3. Business workflow and cutover
+## 2. public data and provenance
 
-    Legacy invoice lines -> staging validation -> canonical sales snapshot
+primary candidate: daqing chen (2012), online retail ii, uci machine learning repository, https://doi.org/10.24432/C5CG6D ; dataset page: https://archive.ics.uci.edu/dataset/502/online+retail+ii . uci reports 1,067,371 rows, missing values, invoice number, stock code, description, quantity, invoice timestamp, unit price in gbp, customer id and country. cancellation identifiers begin with c (case-insensitive). license cc by 4.0: https://creativecommons.org/licenses/by/4.0/ .
+
+important: one million rows means invoice lines, not one million distinct orders, cash receipts or gl journals. the public data does not establish actual fulfillment, payment, approval, account mapping or gl history. all such fields and events must be generated by an independent simulator, tagged `SIMULATED`, and never described as historical facts.
+
+ingestion:
+- user imports the official xlsx through the dashboard, or a reproducible fixture-fetch task imports it for ci/benchmarking. no mandatory external dataset access for the small test suite.
+- record input filename, source citation, license, sha-256, sheet name and original row ordinal. maintain original raw values and lineage; publish attribution and transformation notice.
+- select exactly 1,000,000 raw rows deterministically in canonical sheet/row order; separately allow the full dataset. do not cap the selection after silently filtering invalid records.
+- parse dates and gbp decimals; preserve invoice numbers as text. generate a stable line id using file digest, sheet and row number; invoice number and stock code alone are not unique.
+- profile missing customers, unusual prices, negative quantities, repeated lines and cancellation codes. flag ambiguous records instead of assuming fraud or inventing a corresponding order. preserve legitimate repeated lines; do not indiscriminately deduplicate.
+- normalize cancellations to credit scenarios only when supported by documented mapping; unmatched returns and other ambiguous rows go to quarantine or a separately documented exception population. missing customer ids are retained with explicit unknown/status handling or quarantined under the scenario policy.
+- emit accepted, quarantined and excluded totals; source count = accepted + quarantined + excluded. benchmark includes ingestion of the full selected population and reports actual accepted processing count.
+- generate synthetic order/fulfillment, ar, receipt/payment allocations, approval events, roles, gl journals and mapping tables using versioned, seeded rules. currency gbp; no fx unless future extension.
+- keep raw, normalized, simulated and fault-injected datasets distinguishable. hash snapshot manifests; no source data modifications in place.
+
+## 3. business workflow and cutover
+
+    legacy invoice lines -> staging validation -> canonical sales snapshot
                                    |
                                    v
       mapping/transformation -> target order/billing/credit records
                                    |
-                     event outbox -> AR subledger -> GL journals
+                     event outbox -> ar subledger -> gl journals
                                    |
                        simulated receipts and allocations
 
-Historical migration preserves eligible line values and business keys. Synthetic order headers are reconstructed from grouping rules, not claimed to be real orders. For post-cutover UAT, operators create new test orders in a sandbox target application, approve, fulfill, invoice, apply receipt, create credit and close periods; not all paths require every step.
+historical migration preserves eligible line values and business keys. synthetic order headers are reconstructed from grouping rules, not claimed to be real orders. for post-cutover uat, operators create new test orders in a sandbox target application, approve, fulfill, invoice, apply receipt, create credit and close periods; not all paths require every step.
 
-Simplified accounting specification (portfolio assumptions):
-- Invoice posted: debit AR, credit revenue for the invoice amount.
-- Receipt applied: debit cash, credit AR.
-- Credit memo: debit sales returns/contra-revenue, credit AR.
-- Voids/reversals: compensating entries reference original entries, never erase posted history.
-- Partial payments leave open AR; overpayments/unmatched receipts go to an explicitly modeled unapplied cash liability, with later allocation; no silent revenue change.
-- Document amounts computed in decimal/minor units with defined rounding; signed source-to-target movement rules are versioned. Tax, shipping charges, COGS, inventory accounting and real revenue recognition judgments are out of scope.
-- Posting date versus original document date and accounting period are distinct. A closed-period posting is blocked, unless an explicitly approved alternate scenario is defined.
-- Cutover has immutable legacy snapshot, mapping version, idempotency key and reconciliation checkpoint. Re-run should not produce duplicate financial effects.
+simplified accounting specification (portfolio assumptions):
+- invoice posted: debit ar, credit revenue for the invoice amount.
+- receipt applied: debit cash, credit ar.
+- credit memo: debit sales returns/contra-revenue, credit ar.
+- voids/reversals: compensating entries reference original entries, never erase posted history.
+- partial payments leave open ar; overpayments/unmatched receipts go to an explicitly modeled unapplied cash liability, with later allocation; no silent revenue change.
+- document amounts computed in decimal/minor units with defined rounding; signed source-to-target movement rules are versioned. tax, shipping charges, cogs, inventory accounting and real revenue recognition judgments are out of scope.
+- posting date versus original document date and accounting period are distinct. a closed-period posting is blocked, unless an explicitly approved alternate scenario is defined.
+- cutover has immutable legacy snapshot, mapping version, idempotency key and reconciliation checkpoint. re-run should not produce duplicate financial effects.
 
-## 4. Human workflow and features
+## 4. human workflow and features
 
-1. **Requirements intake:** accounting users create requirements with owner, priority, business context, expected behavior, examples, edge cases and acceptance criteria. Bulk CSV import is optional.
-2. **Scenario authoring:** tester links scenarios to one/many requirements; record preconditions, role, input, ordered steps, expected UI state and SQL assertions. Version before approval; edits create a new version.
-3. **Execute:** from a run form choose environment/snapshot, baseline/release, scenario suite and fault profile. Worker launches browser-driven scripts against a separate mock target-app route/service and executes independent parameterized read-only SQL checks across stages.
-4. **Evidence:** capture failed-step screenshots, relevant redacted query excerpts, expected/actual values, assertion counts, timings, build/snapshot/test versions, artifact hashes and run IDs. Success evidence includes assertion outcomes; screenshots optional by policy.
-5. **Triage:** failing assertions create/find a defect, fingerprint based on rule plus entity plus environment, group related symptoms without collapsing distinct defects, assign severity and owner, write investigation notes and link reruns.
-6. **Trace:** click a failed entity and show source, staging, target, AR and GL records side by side, alongside actual/predicted differences and correlation IDs.
-7. **Retest and sign-off:** reviewer verifies correction against a new run, records waiver or approval with justification; reviewer cannot approve own change in modeled roles. Original evidence stays available.
+1. **requirements intake:** accounting users create requirements with owner, priority, business context, expected behavior, examples, edge cases and acceptance criteria. bulk csv import is optional.
+2. **scenario authoring:** tester links scenarios to one/many requirements; record preconditions, role, input, ordered steps, expected ui state and sql assertions. version before approval; edits create a new version.
+3. **execute:** from a run form choose environment/snapshot, baseline/release, scenario suite and fault profile. worker launches browser-driven scripts against a separate mock target-app route/service and executes independent parameterized read-only sql checks across stages.
+4. **evidence:** capture failed-step screenshots, relevant redacted query excerpts, expected/actual values, assertion counts, timings, build/snapshot/test versions, artifact hashes and run ids. success evidence includes assertion outcomes; screenshots optional by policy.
+5. **triage:** failing assertions create/find a defect, fingerprint based on rule plus entity plus environment, group related symptoms without collapsing distinct defects, assign severity and owner, write investigation notes and link reruns.
+6. **trace:** click a failed entity and show source, staging, target, ar and gl records side by side, alongside actual/predicted differences and correlation ids.
+7. **retest and sign-off:** reviewer verifies correction against a new run, records waiver or approval with justification; reviewer cannot approve own change in modeled roles. original evidence stays available.
 
-UAT tracker is an original, purpose-built interface inspired by the workflow, not a clone of TestRail or Jira. Defect states: Open -> Triaged -> In progress -> Ready for retest -> Verified -> Closed; failed retest returns to Open; waiver requires reviewer, scope, reason and expiry.
+uat tracker is an original, purpose-built interface inspired by the workflow, not a clone of testrail or jira. defect states: open -> triaged -> in progress -> ready for retest -> verified -> closed; failed retest returns to open; waiver requires reviewer, scope, reason and expiry.
 
-## 5. Minimum test catalog
+## 5. minimum test catalog
 
-Every scenario includes metadata, fixture, UI steps where applicable, independent SQL assertions, expected outcomes and failure evidence. Test IDs below are initial scope; underlying requirements receive stable IDs (REQ-O2C-xxx), and controls receive CTL-O2C-xxx where relevant. One test may map to multiple requirements/controls.
+every scenario includes metadata, fixture, ui steps where applicable, independent sql assertions, expected outcomes and failure evidence. test ids below are initial scope; underlying requirements receive stable ids (`REQ-O2C-xxx`), and controls receive `CTL-O2C-xxx` where relevant. one test may map to multiple requirements/controls.
 
-| ID | Category | Test and expected behavior |
+| id | category | test and expected behavior |
 |---|---|---|
-| REC-01 | Recon | Source eligible keys all appear in target; missing/extras reported separately |
-| REC-02 | Recon | Source and target GBP amounts agree per line, invoice and population |
-| REC-03 | Recon | Detect doubled target line/external key without treating legitimate source repeats as duplicates |
-| REC-04 | Recon | Target invoice total reconciles to AR transaction total |
-| REC-05 | Recon | AR signed posting totals reconcile to GL AR movements |
-| REC-06 | Recon | Each GL journal has zero net debit-credit difference |
-| REC-07 | Recon | GL amount can be balanced yet mapped to wrong account; verify expected mapping |
-| REC-08 | Recon | Beginning AR + invoices - credits - applied receipts = ending AR by customer and period |
-| BIZ-01 | Logic | UI creates valid order and DB stores expected quantities, price and status |
-| BIZ-02 | Logic | Fulfillment and invoicing obey configured event/state order |
-| BIZ-03 | Logic | Partial receipt leaves correct balance and status |
-| BIZ-04 | Logic | Full receipt settles invoice; no unintended revenue movement |
-| BIZ-05 | Logic | Partial credit reduces AR and posts contra-revenue |
-| BIZ-06 | Logic | Valid full cancellation/reversal retains history and offsets original posting |
-| BIZ-07 | Logic | Unapplied or excess receipt follows defined allocation flow |
-| CTL-01 | Control | Block posting to closed period, including direct API attempts |
-| CTL-02 | Control | Require approval for simulated credit above configured threshold |
-| CTL-03 | Control | Creator cannot approve own controlled credit |
-| CTL-04 | Control | Journal postings are immutable through normal application functions |
-| AUTH-01 | Access | Read-only role cannot create or alter business records |
-| AUTH-02 | Access | AR clerk cannot perform authorized-only GL tasks |
-| AUTH-03 | Access | Scoped user cannot retrieve another tenant's records via route/API ID substitution |
-| AUTH-04 | Access | Reviewer cannot modify signed evidence or approve own run/change |
-| ERR-01 | Exceptions | Unmapped account gets quarantined with reason; no silent GL entry |
-| ERR-02 | Exceptions | Invalid/missing key or amount is surfaced with provenance |
-| ERR-03 | Exceptions | Duplicate/replayed event does not duplicate financial effects |
-| ERR-04 | Exceptions | Transient worker failure retries safely; permanent failures enter dead-letter state |
-| ERR-05 | Exceptions | Out-of-order prerequisite event is deferred or rejected, with reason |
-| REG-01 | Regression | Same input/config produces same business outputs across deterministic reruns |
-| REG-02 | Regression | Known-good baseline vs candidate release compares semantic outputs, not timestamps/UUIDs |
-| REG-03 | Regression | Changes to mapping trigger affected reconciliation and control tests |
-| REG-04 | Regression | Cutover rerun leaves count, amounts and idempotency keys invariant |
+| `REC-01` | recon | source eligible keys all appear in target; missing/extras reported separately |
+| `REC-02` | recon | source and target gbp amounts agree per line, invoice and population |
+| `REC-03` | recon | detect doubled target line/external key without treating legitimate source repeats as duplicates |
+| `REC-04` | recon | target invoice total reconciles to ar transaction total |
+| `REC-05` | recon | ar signed posting totals reconcile to gl ar movements |
+| `REC-06` | recon | each gl journal has zero net debit-credit difference |
+| `REC-07` | recon | gl amount can be balanced yet mapped to wrong account; verify expected mapping |
+| `REC-08` | recon | beginning ar + invoices - credits - applied receipts = ending ar by customer and period |
+| `BIZ-01` | logic | ui creates valid order and db stores expected quantities, price and status |
+| `BIZ-02` | logic | fulfillment and invoicing obey configured event/state order |
+| `BIZ-03` | logic | partial receipt leaves correct balance and status |
+| `BIZ-04` | logic | full receipt settles invoice; no unintended revenue movement |
+| `BIZ-05` | logic | partial credit reduces ar and posts contra-revenue |
+| `BIZ-06` | logic | valid full cancellation/reversal retains history and offsets original posting |
+| `BIZ-07` | logic | unapplied or excess receipt follows defined allocation flow |
+| `CTL-01` | control | block posting to closed period, including direct api attempts |
+| `CTL-02` | control | require approval for simulated credit above configured threshold |
+| `CTL-03` | control | creator cannot approve own controlled credit |
+| `CTL-04` | control | journal postings are immutable through normal application functions |
+| `AUTH-01` | access | read-only role cannot create or alter business records |
+| `AUTH-02` | access | ar clerk cannot perform authorized-only gl tasks |
+| `AUTH-03` | access | scoped user cannot retrieve another tenant's records via route/api id substitution |
+| `AUTH-04` | access | reviewer cannot modify signed evidence or approve own run/change |
+| `ERR-01` | exceptions | unmapped account gets quarantined with reason; no silent gl entry |
+| `ERR-02` | exceptions | invalid/missing key or amount is surfaced with provenance |
+| `ERR-03` | exceptions | duplicate/replayed event does not duplicate financial effects |
+| `ERR-04` | exceptions | transient worker failure retries safely; permanent failures enter dead-letter state |
+| `ERR-05` | exceptions | out-of-order prerequisite event is deferred or rejected, with reason |
+| `REG-01` | regression | same input/config produces same business outputs across deterministic reruns |
+| `REG-02` | regression | known-good baseline vs candidate release compares semantic outputs, not timestamps/uuids |
+| `REG-03` | regression | changes to mapping trigger affected reconciliation and control tests |
+| `REG-04` | regression | cutover rerun leaves count, amounts and idempotency keys invariant |
 
-All control rules are illustrative project-defined rules, not an audit certification or assertion that a real organization uses them. Use project-specific threshold values documented separately.
+all control rules are illustrative project-defined rules, not an audit certification or assertion that a real organization uses them. use project-specific threshold values documented separately.
 
-## 6. Trace and root-cause engine (core differentiator)
+## 6. trace and root-cause engine (core differentiator)
 
-Each entity/event includes run ID, dataset snapshot, document/line ID, event ID, causation ID, correlation ID, upstream linkage, source row ID, stage, stage sequence, transform/mapping version, status and payload digest. Use explicit relations to support one-to-many journals, many-to-many receipts and credit links.
+each entity/event includes run id, dataset snapshot, document/line id, event id, causation id, correlation id, upstream linkage, source row id, stage, stage sequence, transform/mapping version, status and payload digest. use explicit relations to support one-to-many journals, many-to-many receipts and credit links.
 
-Compare normalized expected versus observed values independently by stage:
-1. Retrieve expected source lineage and mapping version.
-2. Walk ordered causal graph; do not assume timestamps alone establish order.
-3. Compare keys, signed amount, account, customer, currency, status, period and cardinality at each boundary.
-4. Identify the earliest observed divergence; distinguish root candidate from downstream symptoms.
-5. Return rule ID, affected entities, link to evidence and a deterministic confidence label: confirmed by observed mismatch, probable, or unresolved. Missing logs/ambiguous joins never yield a fabricated definite root cause.
-6. Present candidate technical remediation as suggestion, e.g., inspect mapping or outbox retry; no automatic financial correction.
+compare normalized expected versus observed values independently by stage:
+1. retrieve expected source lineage and mapping version.
+2. walk ordered causal graph; do not assume timestamps alone establish order.
+3. compare keys, signed amount, account, customer, currency, status, period and cardinality at each boundary.
+4. identify the earliest observed divergence; distinguish root candidate from downstream symptoms.
+5. return rule id, affected entities, link to evidence and a deterministic confidence label: confirmed by observed mismatch, probable, or unresolved. missing logs/ambiguous joins never yield a fabricated definite root cause.
+6. present candidate technical remediation as suggestion, e.g., inspect mapping or outbox retry; no automatic financial correction.
 
-Example (invented sandbox IDs): invoice INV-0042 expected GBP 120.00. Legacy and target invoice both GBP 120.00; AR entry GBP 120.00; GL AR debit GBP 102.00. If journal is also balanced, investigate the GL posting transform because AR->GL is the first observed divergence. Display GBP 18.00 mismatch, affected journal ID, account, mapping version, and query evidence. If source itself was rejected, locate quarantine and explain downstream absences rather than count every missing stage as independent fault.
+example (invented sandbox ids): invoice `INV-0042` expected gbp 120.00. legacy and target invoice both gbp 120.00; ar entry gbp 120.00; gl ar debit gbp 102.00. if journal is also balanced, investigate the gl posting transform because ar->gl is the first observed divergence. display gbp 18.00 mismatch, affected journal id, account, mapping version, and query evidence. if source itself was rejected, locate quarantine and explain downstream absences rather than count every missing stage as independent fault.
 
-### Injection profiles and ground truth
+### injection profiles and ground truth
 
-Faults are introduced only into isolated disposable runs: omitted row, duplicated posting, amount truncation, wrong account, wrong period, dropped event, event replay, invalid transition, orphan receipt, skipped approval, role/tenant isolation flaw, missing linkage and out-of-order event. Use fixed seed and explicit eligibility; record requested and actual injected count. Profile variants include single, batch and compound faults. Baseline contains known source anomalies, separately scored as input quality issues.
+faults are introduced only into isolated disposable runs: omitted row, duplicated posting, amount truncation, wrong account, wrong period, dropped event, event replay, invalid transition, orphan receipt, skipped approval, role/tenant isolation flaw, missing linkage and out-of-order event. use fixed seed and explicit eligibility; record requested and actual injected count. profile variants include single, batch and compound faults. baseline contains known source anomalies, separately scored as input quality issues.
 
-Store injection manifest in an isolated evaluator schema unavailable to runtime validators and attribution engine. Compare reported roots with manifest only after run completes; never copy fault labels into observable transaction fields, and never use the actual faulty output to derive expected result. Run both clean and injected scenarios and retain known ambiguous cases.
+store injection manifest in an isolated evaluator schema unavailable to runtime validators and attribution engine. compare reported roots with manifest only after run completes; never copy fault labels into observable transaction fields, and never use the actual faulty output to derive expected result. run both clean and injected scenarios and retain known ambiguous cases.
 
-## 7. Architecture
+## 7. architecture
 
-- React + TypeScript dashboard with accessible tables, filters, pagination and status views.
-- Python FastAPI backend for versioned REST API; Pydantic request validation, SQLAlchemy/Alembic schema management.
-- PostgreSQL relational data core; use COPY for bulk input, numeric or integer-minor-unit values, set-based SQL, indexes on IDs and run/stage keys, and query-plan inspection.
-- Python worker claims queued runs using transactional lock/lease, records progress, supports cancellation, retries and timeout; durable job state survives API restart. PostgreSQL job table avoids extra Redis dependency initially.
-- Playwright browser adapter drives a mock O2C application with separate routes and role enforcement; tests assert UI behavior rather than merely calling API.
-- Independent SQL assertion adapter uses least-privilege read-only database credentials. SQL assertions use versioned curated templates, typed/bound parameters, row/time limits; arbitrary user SQL execution is out of scope.
-- YAML/JSON declarative test definitions validated against schema; browser actions selected from allowlisted actions, selectors and fixture inputs; no eval, arbitrary shell commands or arbitrary browser scripts.
-- Evidence store: local artifact directory with immutable-by-application names and SHA-256 manifests; database stores metadata. Hashing makes tampering detectable if trusted manifests are retained, not physically impossible.
-- Docker Compose proposed for local reproducibility: web, API, worker, PostgreSQL, browser-capable worker dependencies. Task commands for developers/CI are not an end-user CLI.
-- CI: lint, type checks, migrations, unit tests, integration tests and browser tests using bundled synthetic fixtures; scheduled/manual large benchmark with official attributed dataset where permitted. No secrets or raw private evidence in build logs.
+- react + typescript dashboard with accessible tables, filters, pagination and status views.
+- python fastapi backend for versioned rest api; pydantic request validation, sqlalchemy/alembic schema management.
+- postgresql relational data core; use copy for bulk input, numeric or integer-minor-unit values, set-based sql, indexes on ids and run/stage keys, and query-plan inspection.
+- python worker claims queued runs using transactional lock/lease, records progress, supports cancellation, retries and timeout; durable job state survives api restart. postgresql job table avoids extra redis dependency initially.
+- playwright browser adapter drives a mock o2c application with separate routes and role enforcement; tests assert ui behavior rather than merely calling api.
+- independent sql assertion adapter uses least-privilege read-only database credentials. sql assertions use versioned curated templates, typed/bound parameters, row/time limits; arbitrary user sql execution is out of scope.
+- yaml/json declarative test definitions validated against schema; browser actions selected from allowlisted actions, selectors and fixture inputs; no eval, arbitrary shell commands or arbitrary browser scripts.
+- evidence store: local artifact directory with immutable-by-application names and sha-256 manifests; database stores metadata. hashing makes tampering detectable if trusted manifests are retained, not physically impossible.
+- docker compose proposed for local reproducibility: web, api, worker, postgresql, browser-capable worker dependencies. task commands for developers/ci are not an end-user cli.
+- ci: lint, type checks, migrations, unit tests, integration tests and browser tests using bundled synthetic fixtures; scheduled/manual large benchmark with official attributed dataset where permitted. no secrets or raw private evidence in build logs.
 
-### Data model (logical tables)
+### data model (logical tables)
 
-| Area | Tables and keys |
+| area | tables and keys |
 |---|---|
-| Provenance | dataset_snapshot, source_row, normalized_line, quarantine_record; snapshot_id + source_row_id |
-| Legacy | legacy_invoice, legacy_invoice_line; legacy document and source line keys |
-| Target | customer, sales_order, order_line, fulfillment, invoice, invoice_line, credit_memo |
-| Finance | ar_entry, cash_receipt, receipt_allocation, gl_journal, gl_line, account_mapping, accounting_period, approval |
-| Integration | migration_run, integration_event, lineage_edge, dead_letter; run and correlation keys |
-| UAT | requirement, control, test_case, test_version, requirement_test_link, test_run, step_result, assertion_result |
-| Issues | finding, defect, defect_event, review_decision, risk_assessment, evidence_artifact |
-| Security | app_user, role, role_assignment, tenant, activity_log |
-| Benchmark | benchmark_run, metric, injection_profile, isolated evaluator manifest |
+| provenance | dataset_snapshot, source_row, normalized_line, quarantine_record; snapshot_id + source_row_id |
+| legacy | legacy_invoice, legacy_invoice_line; legacy document and source line keys |
+| target | customer, sales_order, order_line, fulfillment, invoice, invoice_line, credit_memo |
+| finance | ar_entry, cash_receipt, receipt_allocation, gl_journal, gl_line, account_mapping, accounting_period, approval |
+| integration | migration_run, integration_event, lineage_edge, dead_letter; run and correlation keys |
+| uat | requirement, control, test_case, test_version, requirement_test_link, test_run, step_result, assertion_result |
+| issues | finding, defect, defect_event, review_decision, risk_assessment, evidence_artifact |
+| security | app_user, role, role_assignment, tenant, activity_log |
+| benchmark | benchmark_run, metric, injection_profile, isolated evaluator manifest |
 
-Use explicit foreign keys where integrity is expected. Faults that intentionally violate structural constraints must be represented through a controlled staging/event simulation or fixture mutation at an allowed boundary; never disable production-like validation globally. Tenant/run scoped keys support isolation. Financial states and evidence use append-oriented revisions.
+use explicit foreign keys where integrity is expected. faults that intentionally violate structural constraints must be represented through a controlled staging/event simulation or fixture mutation at an allowed boundary; never disable production-like validation globally. tenant/run scoped keys support isolation. financial states and evidence use append-oriented revisions.
 
-### API surface (initial)
+### api surface (initial)
 
-GET/POST /api/v1/requirements; /scenarios; /datasets; /runs; /defects; /reviews.
-POST /runs/{id}/cancel, /runs/{id}/retest, /defects/{id}/transition.
-GET /runs/{id}/results, /runs/{id}/trace/{entity_id}, /runs/{id}/evidence, /runs/{id}/summary, /runs/{id}/export.
-Mock business endpoints: /sandbox/orders, /invoices, /receipts, /credits, /approvals, /periods. Explicit server-side authorization on every protected API, entity and artifact; never trust frontend visibility alone.
+get/post /api/v1/requirements; /scenarios; /datasets; /runs; /defects; /reviews.
+post /runs/{id}/cancel, /runs/{id}/retest, /defects/{id}/transition.
+get /runs/{id}/results, /runs/{id}/trace/{entity_id}, /runs/{id}/evidence, /runs/{id}/summary, /runs/{id}/export.
+mock business endpoints: /sandbox/orders, /invoices, /receipts, /credits, /approvals, /periods. explicit server-side authorization on every protected api, entity and artifact; never trust frontend visibility alone.
 
-## 8. Dashboard design
+## 8. dashboard design
 
-- **Overview:** migration population, source quality, reconciliation totals, tests pass/fail/error/skipped, open criticals, release readiness and run history. Always distinguish source rows from unique invoices, jobs and journals.
-- **Requirements & tests:** business-user intake, lifecycle/version, traceability matrix showing not covered, covered not run, passed, failed, waived and blocked.
-- **Run center:** choose snapshots, release baseline, suite and permitted fault profile; live progress, explicit cancellation and run details.
-- **Target sandbox:** original O2C workflow UI for manual exploration and browser-run scenarios.
-- **Reconciliation:** per-stage counts, signed amounts, variance trends, searchable discrepancy table and drilldowns.
-- **Trace explorer:** left-to-right source, target, AR, GL graph; records, links, expected/actual amounts and first divergence. Support one-to-many and missing stages.
-- **Defects:** issue list, severity, owner, status, linked assertions, screenshots, query results and retest history.
-- **Evidence & sign-off:** export workpaper, manifest, test result and trace package; reviewer decision and gating rationale.
-- **Benchmarks:** population, scenario, hardware, versions, wall time, peak memory, accuracy and comparison baselines.
+- **overview:** migration population, source quality, reconciliation totals, tests pass/fail/error/skipped, open criticals, release readiness and run history. always distinguish source rows from unique invoices, jobs and journals.
+- **requirements & tests:** business-user intake, lifecycle/version, traceability matrix showing not covered, covered not run, passed, failed, waived and blocked.
+- **run center:** choose snapshots, release baseline, suite and permitted fault profile; live progress, explicit cancellation and run details.
+- **target sandbox:** original o2c workflow ui for manual exploration and browser-run scenarios.
+- **reconciliation:** per-stage counts, signed amounts, variance trends, searchable discrepancy table and drilldowns.
+- **trace explorer:** left-to-right source, target, ar, gl graph; records, links, expected/actual amounts and first divergence. support one-to-many and missing stages.
+- **defects:** issue list, severity, owner, status, linked assertions, screenshots, query results and retest history.
+- **evidence & sign-off:** export workpaper, manifest, test result and trace package; reviewer decision and gating rationale.
+- **benchmarks:** population, scenario, hardware, versions, wall time, peak memory, accuracy and comparison baselines.
 
-No decorative metrics fabricated in a real run; empty state until data exists. Dashboard-only end-user product; developer commands are allowed for setup, CI and benchmarking.
+no decorative metrics fabricated in a real run; empty state until data exists. dashboard-only end-user product; developer commands are allowed for setup, ci and benchmarking.
 
-## 9. Risk scoring and release gate
+## 9. risk scoring and release gate
 
-Use transparent 1-5 impact and 1-5 likelihood scales with versioned criteria. Risk score = impact x likelihood; 1-4 low, 5-9 moderate, 10-15 high, 16-25 critical. Impact considers financial exposure, affected population and authorization/control impact. Likelihood reflects recurrence/failure rate using documented denominators, not an unsupported statistical prediction. Critical authorization, duplicate posting and material imbalance scenarios receive hard-block rules independent of score. Record raw evidence and confidence; display monetary exposure separately from severity.
+use transparent 1-5 impact and 1-5 likelihood scales with versioned criteria. risk score = impact x likelihood; 1-4 low, 5-9 moderate, 10-15 high, 16-25 critical. impact considers financial exposure, affected population and authorization/control impact. likelihood reflects recurrence/failure rate using documented denominators, not an unsupported statistical prediction. critical authorization, duplicate posting and material imbalance scenarios receive hard-block rules independent of score. record raw evidence and confidence; display monetary exposure separately from severity.
 
-Gate is proposed release readiness, not actual production approval. Block on failed mandatory critical assertions, unresolved critical/high issues unless explicitly authorized waiver applies (no waiver for selected hard blockers), unknown execution errors in required tests, missing required evidence and missing reviewer sign-off. Skips and quarantines are explicit; never pass a run because tests did not execute. Reviewer waiver records scope, justification and expiry. Roll up a defect once, not its downstream symptoms.
+gate is proposed release readiness, not actual production approval. block on failed mandatory critical assertions, unresolved critical/high issues unless explicitly authorized waiver applies (no waiver for selected hard blockers), unknown execution errors in required tests, missing required evidence and missing reviewer sign-off. skips and quarantines are explicit; never pass a run because tests did not execute. reviewer waiver records scope, justification and expiry. roll up a defect once, not its downstream symptoms.
 
-## 10. Automated workpaper/report
+## 10. automated workpaper/report
 
-Export human-readable HTML/PDF-style print report plus CSV/JSON evidence bundle. Include objective, requirement/control mapping, scope, population and exclusions, environment/version, method and query template/parameters, expected versus actual results, exception counts, materiality/threshold policy, screenshots or redacted excerpts, trace, conclusions, limitations, owner/reviewer and artifact manifest. Separate UAT functional result from evidence sufficient for a control conclusion; absence of exceptions is not proof of complete compliance. Capture run and dataset versions for repeatability.
+export human-readable html/pdf-style print report plus csv/json evidence bundle. include objective, requirement/control mapping, scope, population and exclusions, environment/version, method and query template/parameters, expected versus actual results, exception counts, materiality/threshold policy, screenshots or redacted excerpts, trace, conclusions, limitations, owner/reviewer and artifact manifest. separate uat functional result from evidence sufficient for a control conclusion; absence of exceptions is not proof of complete compliance. capture run and dataset versions for repeatability.
 
-## 11. Verification and benchmarks
+## 11. verification and benchmarks
 
-Pre-implementation targets; results must be measured and may require revision based on hardware.
+pre-implementation targets; results must be measured and may require revision based on hardware.
 
-| Test objective | Proposed acceptance |
+| test objective | proposed acceptance |
 |---|---|
-| Full population | Ingest exactly 1,000,000 selected raw lines; account for each accepted/quarantined/excluded row |
-| Catalog | All 32 named scenarios implemented with requirements, expected result and evidence; required tests run in clean baseline |
-| Core financial integrity | Clean accepted subset has no unexplained count, amount, account or journal imbalance |
-| Seeded faults | >=95% recall and >=95% precision for supported injected fault instances; report per-fault results and unknowns separately |
-| Root attribution | >=90% exact stage/root category accuracy on supported single-fault cases; separately report compound and unresolved cases |
-| Reproducibility | Fixed source hash, versions, config and seed reproduce normalized results, findings and benchmark cohort, excluding nondeterministic timestamps |
-| Performance | Initial stretch target: set-based reconciliation <=60 s and import + migrate + full bulk validation <=20 min on documented local hardware; browser tests timed separately |
-| Usability | Users can intake requirement, approve scenario, run, inspect trace, export evidence, record defect and retest entirely through dashboard |
-| Trace investigation | Compare time-to-correct-root using manual SQL reference workflow vs trace explorer on same blinded scenarios; if no human participants, report scripted task/query counts rather than human time savings |
-| Authorization | Automated deny tests for unauthorized roles, tenant access, direct endpoint and artifact access |
-| CI | Passing test suite, reproducible small fixture setup, locked dependencies and migration from empty DB |
+| full population | ingest exactly 1,000,000 selected raw lines; account for each accepted/quarantined/excluded row |
+| catalog | all 32 named scenarios implemented with requirements, expected result and evidence; required tests run in clean baseline |
+| core financial integrity | clean accepted subset has no unexplained count, amount, account or journal imbalance |
+| seeded faults | >=95% recall and >=95% precision for supported injected fault instances; report per-fault results and unknowns separately |
+| root attribution | >=90% exact stage/root category accuracy on supported single-fault cases; separately report compound and unresolved cases |
+| reproducibility | fixed source hash, versions, config and seed reproduce normalized results, findings and benchmark cohort, excluding nondeterministic timestamps |
+| performance | initial stretch target: set-based reconciliation <=60 s and import + migrate + full bulk validation <=20 min on documented local hardware; browser tests timed separately |
+| usability | users can intake requirement, approve scenario, run, inspect trace, export evidence, record defect and retest entirely through dashboard |
+| trace investigation | compare time-to-correct-root using manual sql reference workflow vs trace explorer on same blinded scenarios; if no human participants, report scripted task/query counts rather than human time savings |
+| authorization | automated deny tests for unauthorized roles, tenant access, direct endpoint and artifact access |
+| ci | passing test suite, reproducible small fixture setup, locked dependencies and migration from empty db |
 
-Benchmark design: sizes 10k, 100k, 1M raw rows; three measured trials after documented warm-up, fixed seed and fault rates; record cold versus warm behavior, accepted counts, CPU/RAM, OS, PostgreSQL version and indexes, wall time for import/migrate/reconcile, peak memory where measurable, throughput and p50/p95 trace-query latency. Baseline comparing row-by-row or staged manual-style independent SQL checks may be added only with equivalent correctness and workload. Report actual timing ranges, median, observed environment and limitations; do not claim enterprise production performance. Detection precision = matched distinct supported injections / reported distinct fault findings, recall = matched injections / actual injected detectable faults. Define matching by entity + stage + fault category; report extra input-quality findings separately and report unsupported cases. Exact root accuracy = correctly attributed supported injected roots / all supported injected roots; unresolved counts as incorrect for that metric.
+benchmark design: sizes 10k, 100k, 1m raw rows; three measured trials after documented warm-up, fixed seed and fault rates; record cold versus warm behavior, accepted counts, cpu/ram, os, postgresql version and indexes, wall time for import/migrate/reconcile, peak memory where measurable, throughput and p50/p95 trace-query latency. baseline comparing row-by-row or staged manual-style independent sql checks may be added only with equivalent correctness and workload. report actual timing ranges, median, observed environment and limitations; do not claim enterprise production performance. detection precision = matched distinct supported injections / reported distinct fault findings, recall = matched injections / actual injected detectable faults. define matching by entity + stage + fault category; report extra input-quality findings separately and report unsupported cases. exact root accuracy = correctly attributed supported injected roots / all supported injected roots; unresolved counts as incorrect for that metric.
 
-Test architecture: unit tests for parsing/rounding/state/risk/rule logic, integration tests against PostgreSQL, browser end-to-end tests plus SQL assertions, property checks for balance/idempotency, security denial tests, fault evaluation and benchmark repeatability. Independent expected results derived from documented fixtures/spec and source, not implementation under test.
+test architecture: unit tests for parsing/rounding/state/risk/rule logic, integration tests against postgresql, browser end-to-end tests plus sql assertions, property checks for balance/idempotency, security denial tests, fault evaluation and benchmark repeatability. independent expected results derived from documented fixtures/spec and source, not implementation under test.
 
-## 12. Implementation sequence and definition of done
+## 12. implementation sequence and definition of done
 
-Phase 1 — foundation: repo, Compose, schema, attributed dataset import/fixtures, canonical model, public/simulation labels.
-Phase 2 — business systems: mock target UI, legacy migration, event-driven AR/GL postings, snapshots, independent expected transformations.
-Phase 3 — test operations: requirement versioning, scenario registry, browser execution, SQL asserts, evidence and run center.
-Phase 4 — differentiation: reconciliation and lineage explorer, fault injection, root attribution, defect lifecycle and retest.
-Phase 5 — governance: risk and gating, role separation, evidence export, traceability and reviewer sign-off.
-Phase 6 — validation: CI, security tests, full catalog, reproducible benchmark, docs, limitations and demo walkthrough.
+phase 1 — foundation: repo, compose, schema, attributed dataset import/fixtures, canonical model, public/simulation labels.
+phase 2 — business systems: mock target ui, legacy migration, event-driven ar/gl postings, snapshots, independent expected transformations.
+phase 3 — test operations: requirement versioning, scenario registry, browser execution, sql asserts, evidence and run center.
+phase 4 — differentiation: reconciliation and lineage explorer, fault injection, root attribution, defect lifecycle and retest.
+phase 5 — governance: risk and gating, role separation, evidence export, traceability and reviewer sign-off.
+phase 6 — validation: ci, security tests, full catalog, reproducible benchmark, docs, limitations and demo walkthrough.
 
-Deliverables: source repository, README and setup instructions, architecture/ERD, dataset attribution, rule and scenario catalog, threat model, automated tests, benchmark scripts/results, sample workpaper, demo walkthrough and screenshots. No implementation in this specification phase. Use a modular monolith before considering separate services beyond worker and database.
+deliverables: source repository, readme and setup instructions, architecture/erd, dataset attribution, rule and scenario catalog, threat model, automated tests, benchmark scripts/results, sample workpaper, demo walkthrough and screenshots. no implementation in this specification phase. use a modular monolith before considering separate services beyond worker and database.
 
-## 13. Decisions for approval
+## 13. decisions for approval
 
-- Product name: TraceLedger (working title).
-- Public source: UCI Online Retail II; simulated missing workflow and finance metadata are essential.
-- Benchmark unit: 1M raw invoice lines, not 1M unique orders.
-- Default currency GBP; simplified AR and GL accounting with no tax/inventory/FX.
-- Docker Compose local deployment, FastAPI, PostgreSQL, React and Playwright; versioned declarative scenarios and allowlisted assertions.
-- Original lightweight UAT tracker and mock target app; no external integrations initially.
-- Root attribution deterministic, evidence-first and explicitly uncertain when needed; no LLM dependency for v1.
-- Portfolio goal: reproduce and measure the internship-like workflow, not imply use by real organizations or replace professional auditors.
+- product name: traceledger (working title).
+- public source: uci online retail ii; simulated missing workflow and finance metadata are essential.
+- benchmark unit: 1m raw invoice lines, not 1m unique orders.
+- default currency gbp; simplified ar and gl accounting with no tax/inventory/fx.
+- docker compose local deployment, fastapi, postgresql, react and playwright; versioned declarative scenarios and allowlisted assertions.
+- original lightweight uat tracker and mock target app; no external integrations initially.
+- root attribution deterministic, evidence-first and explicitly uncertain when needed; no llm dependency for v1.
+- portfolio goal: reproduce and measure the internship-like workflow, not imply use by real organizations or replace professional auditors.
 
-## 14. Resume outcome (only after implementation and verification)
+## 14. resume outcome (only after implementation and verification)
 
-Suggested bullet template: Built an order-to-cash migration assurance platform automating browser-based UAT, SQL reconciliation and lineage-based defect investigation across [verified row count] source records, achieving [measured detection metric] on seeded faults and generating traceable audit evidence.
+suggested bullet template: built an order-to-cash migration assurance platform automating browser-based uat, sql reconciliation and lineage-based defect investigation across [verified row count] source records, achieving [measured detection metric] on seeded faults and generating traceable audit evidence.
 
-Replace placeholders with verified benchmark results only. Clearly identify as an independent portfolio simulation.
+replace placeholders with verified benchmark results only. clearly identify as an independent portfolio simulation.

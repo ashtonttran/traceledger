@@ -50,5 +50,17 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+  checks:
+    <<: *app
+    build:
+      context: .
+      target: checks
+    profiles: ["test"]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   postgres_data:

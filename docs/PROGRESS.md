@@ -1,72 +1,100 @@
-# Progress and acceptance
+# what passed
 
-Reported 27 December 2026, America/Chicago.
+updated 27 december 2026, america/chicago.
 
-Phase 1 implementation is delivered; its Docker validation gate remains pending.
-**Phase 2 has not started. Owner approval is required before proceeding.**
-The [six-phase plan](IMPLEMENTATION_PLAN.md) is the implementation roadmap;
-the supplied specification remains authoritative.
+**phase 1 is complete. all nine requirements passed, including docker startup. phase 2 hasn't started.**
 
-## Phase status
+## the short version
 
-| Phase | Status |
+- all app images built, and the app and database are running and healthy.
+- database setup finished successfully at version `0001`.
+- all **52 tests passed**, including **22 tests against a real postgresql database**.
+- there were **0 failures, 0 errors, and 0 skipped tests**.
+- the sample import and the real 10,000-row import matched the expected counts and amounts.
+- importing the same file again reused its result. restarting the app and database kept the saved records intact.
+- one minor warning from a test dependency remains documented. no app defect was found during the docker check.
+
+## phase status
+
+| phase | status |
 |---|---|
-| 1 Foundation/provenance | Implementation delivered; local Python/PostgreSQL checks passed; Docker gate pending |
-| 2 Business systems | Not started; approval required |
-| 3 Test operations | Planned |
-| 4 Reconciliation/trace/defects | Planned |
-| 5 Governance/export | Planned |
-| 6 Full validation/benchmark/demo | Planned |
+| 1: data and setup foundation | complete |
+| 2: practice sales and accounting workflows | waiting for approval |
+| 3: test planning and saved evidence | planned |
+| 4: record comparison and issue tracing | planned |
+| 5: review, permissions, and reports | planned |
+| 6: full testing and measurements | planned |
 
-## Phase 1 acceptance criteria
+## each phase 1 requirement
 
-| ID | Criterion | Result | Evidence / limitation |
+the reference codes connect the plan, tests, and issues. they keep their original spelling so they can be searched in the code.
+
+| reference | what needs to work | result | how it was checked |
 |---|---|---|---|
-| REQ-O2C-001 | Locked repository, API health, empty-DB migration | Passed | uv frozen installation/lock check; Ruff; PostgreSQL fresh-DB tests; native HTTP readiness |
-| REQ-O2C-002 | Reproducible Docker build and healthy Compose startup | **Pending** | Dockerfile/Compose and CI smoke supplied; Docker executable unavailable on this host; LIM-001 |
-| REQ-O2C-003 | Raw preservation, stable lineage, cross-sheet order and repeats | Passed | Raw JSON/row-ID integration tests; repeated lines preserved |
-| REQ-O2C-004 | Exact raw selection before validation and atomic failure | Passed | Seven-row cross-sheet selection; insufficient million-row request; failure after COPY batch rolls back |
-| REQ-O2C-005 | Decimal normalization, bounds and quarantine policy | Passed | Parameterized unit tests; independent seed-42 total; DB financial constraint test |
-| REQ-O2C-006 | Partitioned counts and checked dispositions | Passed | Fixture 10 = 5 + 5 + 0; mismatched seal/children rejected; official smoke 10,000 = 9,797 + 203 + 0 |
-| REQ-O2C-007 | Attribution, labels, source/manifest hashes and transformation notice | Passed | Archive/hash/tamper tests; generator seed/version persisted; public-mislabel rejection; official-source smoke manifest verified |
-| REQ-O2C-008 | Immutable source populations and safe reruns | Passed | Insert/update/delete denial, scoped FK, concurrent reruns, idempotent official-source rerun |
-| REQ-O2C-009 | Deterministic offline small fixtures | Passed | Same-seed byte reproducibility and changed-seed difference; ordinary test suite uses no external network |
+| `REQ-O2C-001` | repeatable setup and a working app | passed | exact package versions, code checks, empty-database setup, and live/ready responses |
+| `REQ-O2C-002` | working docker startup | passed | all images built; app and database healthy; setup job exited `0`; database query worked; restart kept records |
+| `REQ-O2C-003` | each row links back to its source | passed | original values, sheet/row locations, repeated lines, and database links checked |
+| `REQ-O2C-004` | select the requested rows before reviewing them | passed | first-seven-row example crossed sheets; too-short input failed without saving a partial import |
+| `REQ-O2C-005` | correct money calculations and clear invalid values | passed | decimal and rounding tests; known sample total; database amount check |
+| `REQ-O2C-006` | account for every selected row | passed | usable, review, and excluded counts matched; incorrect totals couldn't lock a batch |
+| `REQ-O2C-007` | record source, labels, license, and file fingerprints | passed | real and sample files checked; saved summary fingerprints matched; samples couldn't be labeled public |
+| `REQ-O2C-008` | protect saved records and handle repeat imports | passed | changes to locked records were blocked; simultaneous/repeated imports stayed consistent; restart preserved them |
+| `REQ-O2C-009` | small, repeatable tests without a public download | passed | same seed gave the same sample; another seed changed it; small suite stayed offline |
 
-## Verification actually executed
+## actual import results
 
-- Read AGENTS.md and the complete project specification before implementation.
-- Frozen Python installation from `uv.lock`; `uv lock --check` passed.
-- Ruff lint and format checks passed.
-- `pytest -ra --junitxml=artifacts/phase1-tests.xml`: **52 passed**, zero failed,
-  zero skipped, one dependency deprecation warning. **22 PostgreSQL integration cases**
-  ran against an initially empty `traceledger_phase1_final` database; the remaining
-  30 cases cover parsing, fixtures, provenance/transport and health handling.
-- PostgreSQL **17.12**, Python **3.12.10**, native Windows environment. Temporary
-  PostgreSQL binary ZIP was downloaded from EDB's official distribution and verified
-  against its published SHA-256. Server bound only to 127.0.0.1 on port 55432.
-- Alembic upgrade from empty DB succeeded; no SQLite substitute was used.
-- Official UCI fetch succeeded; source SHA-256:
-  `bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`.
-- Official first-10k import produced **9,797 accepted, 203 quarantined, 0 excluded**;
-  **365 distinct accepted invoices**, accepted GBP amount **201,022.28**. Stored
-  dispositions and manifest hash independently queried; identical rerun returned the
-  same manifest. [Committed smoke evidence](validation/public_10k.json).
-- A real native Uvicorn process returned `{"status":"ready","schema_revision":"0001"}`
-  over HTTP and was then terminated. This validates native startup, not Docker startup.
-- The temporary PostgreSQL instance was stopped after final validation. Its binaries,
-  logs and disposable local databases are gitignored under `.local/`.
-- Docker config/build/Compose runtime and GitHub-hosted workflow execution were **not run**
-  locally. Workflow definitions are supplied; no remote passing result is claimed.
+| result | made-up sample, seed 42 | public file, first 10,000 rows |
+|---|---:|---:|
+| selected rows | 10 | 10,000 |
+| accepted | 5 | 9,797 |
+| set aside for review | 5 | 203 |
+| excluded | 0 | 0 |
+| different accepted invoice numbers | 4 | 365 |
+| accepted amount, in pounds | 10,004.78 | 201,022.28 |
 
-One deprecation warning comes from Starlette's TestClient use of an AnyIO portal alias;
-no warning is suppressed. See LIM-002. Previous implementation test failures were fixed
-before the final suite: JSON serialization of snapshot parameters was corrected and
-verified with real PostgreSQL ingestion. No known failing implementation tests remain.
+the saved database counts, amounts, and summary fingerprints were checked directly. both imports were repeated and returned the same saved result. the original files stayed unchanged. [data rules](DATA_PROVENANCE.md).
 
-## Remaining quality gate and handoff
+## how the docker check ran
 
-On a Docker-equipped machine run the README Compose setup/synthetic import commands
-or the configured CI workflow, then record actual build/startup outcomes here. Until
-that happens, Phase 1 is not marked unconditionally complete. Large-scale benchmark,
-financial workflow simulation and dashboard are intentionally future work. Stop here
-for owner review and approval; do not begin Phase 2 automatically.
+the computer used docker engine **29.10.2**, compose **v5.8.1**, python **3.12.10**, and postgresql **17.12**. linux containers ran through docker desktop on windows.
+
+1. checked the compose configuration and built `api`, `migrate`, `tools`, and `checks`.
+2. started a new database volume and ran its table setup. `alembic current` returned `0001 (head)`. the setup job exited `0`.
+3. checked `/health/live` and `/health/ready`: both returned http `200`. a connection from the app container ran `SELECT 1` successfully.
+4. ran table setup again successfully. restarted the app and database, then recreated the app containers. their health checks passed and saved batches stayed intact.
+5. created and imported the sample through the shared windows folder, then imported the public file. checked saved counts, amounts, fingerprints, and repeat imports.
+6. ran the full test suite in a new empty temporary database. all 52 tests passed. that database was removed afterward; a separate check found no leftover test databases.
+7. checked the saved package versions, code style, and formatting. confirmed test-only packages weren't installed in the normal app image.
+
+repeat the automated check with:
+
+```powershell
+docker compose --profile test run --build --rm checks
+```
+
+the earlier native windows run also passed all 52 tests against a real database. this docker run adds checks for containers, networking, shared files, and restarts.
+
+## saved evidence
+
+- [docker verification report](validation/phase1_docker.json): service states, test counts, source details, file fingerprints, and image ids.
+- [earlier public-file check](validation/public_10k.json): the original 10,000-row result.
+- `artifacts/phase1-docker-tests.xml`: full local test output in a standard test-results format.
+- `artifacts/phase1-docker-tests.json`: local test totals and pass/fail status.
+
+raw files, local test artifacts, and `.env` stay out of git. the recorded reports contain measured results. github-hosted checks haven't been observed in this task; these are local docker results.
+
+## what's still open
+
+the earlier docker blocker, `LIM-001`, is resolved. `LIM-002` is one visible warning from starlette's test helper using an older anyio name. all tests pass with it. [known limits](DEFECTS.md).
+
+the million-row benchmark, payment/accounting workflows, browser tests, and dashboard are later work. the current results don't establish speed, fault-detection accuracy, or audit compliance.
+
+## commit and handoff
+
+the verification commit includes the docker test runner, updated automatic checks, saved evidence, and the simpler lowercase docs. prepare the local annotated tag `v0.1.0` on that commit.
+
+`origin` already has `v0.1.0` on the earlier commit `5872ef2`. its original tag object is `e9ca011aee9c2b5d41c4bf73b83180365ed9ee26`. that published tag stays unchanged. this task doesn't push commits or tags.
+
+the app and database are left running and healthy. the setup, tools, and tests finish when their jobs are done.
+
+**stop after phase 1. phase 2 needs explicit approval.**

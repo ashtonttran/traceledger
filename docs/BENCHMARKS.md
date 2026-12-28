@@ -1,50 +1,46 @@
-# Benchmarks and observed validation
+# what has been measured
 
-**No performance, detection precision/recall or root-attribution benchmark has been run.**
-Specification targets are proposed Phase 6 objectives, not achieved outcomes. Test
-execution duration is not an ingestion/reconciliation benchmark.
+**the phase 1 setup and data checks passed. large-scale speed and fault-detection measurements haven't been run yet.**
 
-## Phase 1 functional observations
+## what was checked
 
-Environment: native Windows, Python 3.12.10, PostgreSQL 17.12, locked Python dependencies.
-52 tests passed on an empty PostgreSQL validation DB; 22 are integration cases.
-No browser or financial posting work exists yet. Native HTTP readiness passed.
-Docker and remote CI execution are pending, not successful observations.
+all 52 phase 1 tests passed on windows with a local database, then again inside docker with postgresql 17.12 and python 3.12.10. the docker run included 22 database tests. app startup, table setup, health checks, repeat imports, and restart persistence also passed.
 
-Official UCI workbook SHA-256:
-`bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`.
-Functional smoke cohort: first **10,000 raw lines** of `Year 2009-2010`, in canonical
-sheet/row order. **9,797 accepted, 203 quarantined, 0 excluded; 365 distinct accepted
-invoice numbers; GBP 201,022.28 accepted line amount**. Counts and hash were independently
-queried from storage; a same-config rerun returned the same sealed manifest. This is
-one functional smoke import, **not** three timed trials or a full-population validation.
-See [machine-readable evidence](validation/public_10k.json).
+one real public-file check imported the first 10,000 invoice lines:
 
-Overlapping source-quality flags: 175 cancellation codes, 193 negative quantities,
-2,805 missing customers, 16 missing descriptions, 28 unusual prices; 94 repeated raw
-line occurrences beyond first. Flags are not defect labels or separate quarantined
-rows. Unknown customers and legitimate repeats are retained by the documented policy.
+| result | verified count |
+|---|---:|
+| original rows selected | 10,000 |
+| accepted | 9,797 |
+| set aside for review | 203 |
+| excluded | 0 |
+| different accepted invoice numbers | 365 |
+| accepted amount, in pounds | 201,022.28 |
 
-## Phase 6 measurement protocol
+the same counts and amount were checked again in docker. saved rows and file fingerprints were checked directly in the database. repeat imports reused the same result.
 
-Use exactly 10k, 100k and 1M raw lines selected before validation. Pin source digest,
-seed, rules, baseline/release, fault eligibility/rates and mapping versions. Record
-all accepted/quarantined/excluded counts and separately unique invoices/downstream
-records. Do not compare differing accepted workloads silently.
+source file fingerprint: `bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`.
 
-Record CPU, RAM, disk, OS, Python/PostgreSQL/browser versions, index definitions,
-query plans and cold/warm conditions. Perform documented warm-up then three measured
-trials; retain raw timings/ranges/median, wall time per stage, throughput, peak memory
-where measurable and p50/p95 trace-query latency. Time browser suites separately.
+[original results](validation/public_10k.json) | [docker results](validation/phase1_docker.json)
 
-Compare distinct entity + stage + fault-category matches to hidden evaluator manifest
-only after completed execution. Report per-fault actual injected/detectable counts,
-precision/recall denominators, unknowns and unsupported cases. Input-quality findings
-are separate. Single-fault exact root accuracy counts unresolved as incorrect;
-report compound cases separately. No validator may read injection ground truth.
+the selected rows also included 175 cancellation codes, 193 negative quantities, 2,805 missing customers, 16 missing descriptions, 28 unusual prices, and 94 repeated lines beyond the first matching occurrence. these counts overlap. they aren't separate defects or extra rejected rows.
 
-Record results against proposed targets (>=95% detection precision/recall, >=90%
-supported single-root accuracy, <=60s set-based reconciliation and <=20min bulk path).
-Failures and environment limits remain visible. For investigation comparison, report
-scripted tasks/query counts unless actual blinded human measurements exist. Do not
-assert production ERP performance, compliance or human time savings without evidence.
+this was a working-data check, not a timed performance comparison. there are no claims yet about speed, fault-detection accuracy, or time saved. test-suite duration isn't an import benchmark. remote github actions results haven't been observed in this verification.
+
+## what phase 6 will measure
+
+use 10,000, 100,000, and 1,000,000 original rows. keep the file fingerprint, rules, seed, and test settings fixed. report accepted, review, excluded, unique-invoice, and generated-record counts separately.
+
+record the computer's processor, memory, storage, operating system, software versions, database indexes, and whether data was already cached. document a warm-up, then run three measured trials for each size. save the raw timings, ranges, median, memory use where measurable, and trace lookup times. time browser tests separately.
+
+for deliberately introduced faults:
+
+- precision asks how many reported faults were correct.
+- recall asks how many introduced, detectable faults were found.
+- root accuracy asks how often the first faulty stage was identified correctly.
+
+match each fault by record, stage, and fault type. compare with the hidden answer list only after the run finishes. report unsupported cases, unclear cases, and original data problems separately. an unresolved root counts as incorrect for the single-fault accuracy measure. report combined faults separately.
+
+planned targets are at least 95% precision and recall, and at least 90% root accuracy on supported single faults. speed targets are 60 seconds or less for bulk comparisons and 20 minutes or less for import, migration, and bulk checks. these are goals, not current results.
+
+any comparison must use equivalent data and checks. claims about human time saved require actual measured human tasks. otherwise report query or task counts. failed targets and setup limits stay visible.

@@ -1,25 +1,27 @@
-# Decisions
+# why i made these choices
 
-## Phase 1 — 27 December 2026
+phase 1 decisions, recorded 27 december 2026.
 
-| ID | Decision | Reason / consequence |
+| reference | choice | why |
 |---|---|---|
-| ADR-001 | Keep the specification's six phases and stop after Phase 1 | No speculative business/UI implementation; [plan](IMPLEMENTATION_PLAN.md) defines review gates |
-| ADR-002 | Python 3.12, FastAPI, SQLAlchemy Core, psycopg COPY, Alembic, PostgreSQL 17 | Required stack; explicit SQL schema and simple data tasks avoid extra services |
-| ADR-003 | Freeze dependencies with cross-platform uv.lock and uv 0.14.0 | Same resolver and lock used by host, image and CI |
-| ADR-004 | Implement provenance schema now; downstream schemas arrive with behavior | Avoid a large untested empty model for future phases; architecture documents the boundary |
-| ADR-005 | Immutable source snapshots, atomic DB import and database seal checks | Partial/invalid imports never appear as successful complete populations |
-| ADR-006 | Deterministic raw prefix, before validation; no source deduplication | A million-row cohort remains exactly a million raw invoice lines |
-| ADR-007 | Price six decimal places, line amount half-up to pence, source-local timestamps | Explicit bounded precision and no invented source timezone; unsupported inputs quarantined |
-| ADR-008 | Unknown customers accepted, all ambiguous returns quarantined | No fabricated original-order matches or unsupported historical credit claims |
-| ADR-009 | Seed/version labeled synthetic workbook; public data fetched only from official UCI | Offline suite independent of network; public attribution retained |
-| ADR-010 | Manifest semantic identity omits filenames/timestamps; first import filename retained | Renaming the same input does not create a second financial population |
-| ADR-011 | Developer tasks substitute for upload only in foundation phase | Specification explicitly permits fixture-fetch ingestion; dashboard upload belongs to Phase 3 |
-| ADR-012 | Health-only API and no worker/frontend in Phase 1 | Functional foundation before business and UI; no placeholder results |
-| ADR-013 | Loopback API, internal database, env-local password and unprivileged image | Local development scope; future protected business surfaces require roles/tenant checks |
-| ADR-014 | Use verified temporary PostgreSQL binaries for local integration validation | Docker unavailable here; actual DB tests can run, Docker startup remains pending |
-| ADR-015 | CI begins in Phase 1 and expands with later features | Lint, migrations, unit/integration tests, image build and Compose synthetic smoke are repeatable gates now |
-| ADR-016 | Raw archives publish by atomic hard link; immutable schema is forward-only | Concurrent readers avoid partial files; same-filesystem hard-link support required; restore backups for rollback |
+| `ADR-001` | build one phase at a time | each phase needs working code, tests, and review before the next starts |
+| `ADR-002` | use python and postgresql | they fit the required stack and can handle exact amounts and linked records |
+| `ADR-003` | save exact package versions in `uv.lock` | local runs, containers, and automated checks use the same versions |
+| `ADR-004` | add tables when their features are built | future business tables won't pretend to be working features |
+| `ADR-005` | save imports as locked batches | failed imports roll back; completed source records keep their history |
+| `ADR-006` | select original rows before checking them | a 10,000-row import still means 10,000 original rows, including problem rows |
+| `ADR-007` | use exact decimal amounts and clear rounding | avoids rounding drift; original dates keep their supplied local time |
+| `ADR-008` | keep unknown customers and set unclear returns aside | avoids inventing customer details or matching a return to the wrong invoice |
+| `ADR-009` | clearly label made-up samples | the small tests work without a download and can't be mistaken for public history |
+| `ADR-010` | identify a batch by its file and settings | renaming the same file doesn't create another copy of the same result |
+| `ADR-011` | use developer import commands in phase 1 | file upload through a dashboard is planned for phase 3 |
+| `ADR-012` | finish the data foundation before adding screens | health checks work now; business screens belong to later phases |
+| `ADR-013` | keep the app local and passwords outside the repo | the app stays on this computer and the database stays inside docker |
+| `ADR-014` | first test with a temporary local postgresql install | docker wasn't available at first; the docker checks have now passed too |
+| `ADR-015` | add automatic checks from the start | code style, database setup, tests, and docker startup can be checked again |
+| `ADR-016` | save complete original files without overwriting them | file publication is atomic using a hard link; the first database migration is forward-only |
+| `ADR-017` | give docker tests their own temporary database | all 52 tests run without putting test records in the app database |
+| `ADR-018` | prepare the release tag locally and leave the published tag alone | `origin` already has `v0.1.0` on `5872ef2`; this task doesn't push or replace that published tag |
+| `ADR-019` | use lowercase, plain-language project docs | keep the readme easy to follow and explain technical details where needed; commands, ids, and saved evidence keep their exact spelling |
 
-No owner approval of Phase 2 is recorded. Decisions change via a new entry and new
-rules/schema revision when semantics change; never edit historical snapshot data.
+phase 2 hasn't been approved. later changes to data rules or tables need a new version and a new decision entry. saved historical source data stays unchanged.

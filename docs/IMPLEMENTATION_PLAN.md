@@ -1,224 +1,192 @@
-# TraceLedger implementation plan
+# the plan
 
-Authoritative requirements: [project specification](../TraceLedger_Project_Specification.md).
-This plan implements its six phases. Only Phase 1 is authorized. Every phase is a
-reviewable increment; later phases depend on accepted contracts from earlier phases.
-There is no authorization to start Phase 2 until the owner approves Phase 1.
+the project is split into six phases. each phase needs working features, tests, and a clear review point. phase 1 is complete. **phase 2 waits for approval.**
 
-## Rules shared by all phases
+the [full project requirements](../TraceLedger_Project_Specification.md) remain the detailed reference. this page explains the same phase boundaries in simpler terms.
 
-- Finish backend behavior and independent assertions before dashboard polish.
-- Keep public, normalized, simulated and injected populations distinguishable. Use GBP
-  Decimal/minor units, explicit signed movement rules and versioned rounding.
-- Add stable `REQ-O2C-*` and `CTL-O2C-*` identifiers, test links and tracked defects.
-- Run relevant unit, PostgreSQL integration and, when a UI exists, Playwright tests.
-- Update progress, architecture, decisions, test catalog and limitations at each gate.
-- Record actual outcomes: passed, failed or pending. A skipped required test cannot pass.
-- Migrations must work from an empty database; documented startup and fixture setup
-  must be reproducible. Keep dependencies locked. No production data or credentials.
-- Stop after the assigned phase. Keep future work in this plan rather than placeholders
-  that pretend to return business results.
+## rules for every phase
 
-## Phase 1 — repository, PostgreSQL, ingestion and provenance
+- make the underlying features work before spending time on appearance.
+- use public data or clearly marked made-up examples.
+- use exact money calculations and explain any rounding.
+- keep each requirement linked to its tests and any issues found.
+- check database changes from an empty database and keep setup repeatable.
+- save actual results as passed, failed, or pending. a skipped required check doesn't count as passed.
+- update the readme, progress, design, decisions, tests, measurements, and known limits.
+- add basic permission checks when each feature appears.
+- finish the assigned phase and stop for review.
 
-**Dependencies:** supplied specification; Python 3.12; PostgreSQL 17; Docker Compose
-for container verification. Public network access is optional for synthetic tests.
+## phase 1: data and setup foundation
 
-**Deliverables:**
+**needs:** the project requirements, python 3.12, postgresql 17, and docker compose. a public download isn't needed for the small test suite.
 
-1. Python package with FastAPI liveness/readiness, isolated developer data tasks,
-   locked dependencies, lint/format configuration, ignore rules and baseline CI.
-2. Dockerfile and Compose database, one-shot migration, API and opt-in data task services;
-   loopback API exposure, health dependencies, durable DB storage and externalized local password.
-3. Alembic migration for `dataset_snapshot`, `source_row`, `normalized_line` and
-   `quarantine_record`; scoped foreign keys, financial constraints, indexes, immutable
-   source populations and database-verified sealing.
-4. Attributed official XLSX download task with optional expected SHA-256; content-addressed
-   raw archive; full import or exact raw-prefix selection in workbook sheet/row order.
-5. COPY ingestion in bounded batches inside one transaction; deterministic row/snapshot IDs;
-   raw typed values, citation/license, original filename/sheet/row, selection/config version,
-   profile, counters and hashed manifest. Idempotent imports, no indiscriminate deduplication.
-6. Documented parse, rounding, unknown-customer and ambiguous-return policies. Counts must
-   partition the selected population; outside-prefix rows are not silently called excluded.
-7. Seeded, labeled synthetic source workbook, offline small tests and real-PostgreSQL tests.
-   No synthetic financial workflow records yet; their simulator belongs to Phase 2.
-8. README, implementation plan, architecture/ERD, decisions, provenance policy,
-   progress/gate matrix, test catalog, benchmarks and tracked limitations.
+**deliverables:**
 
-**Acceptance and automated tests:**
+1. a python package, basic app health checks, saved package versions, code checks, and a github actions workflow.
+2. docker setup for the database, table setup, app, import tools, and optional tests. local passwords stay outside git. the database keeps its data between starts.
+3. tables for saved import batches, original rows, checked rows, and rows needing review. links and amount rules are checked by the database.
+4. a download task for the official public file, with attribution and an optional known-file fingerprint check. original files are saved without being overwritten.
+5. full-file or exact-row-count imports in sheet and row order. selection happens before validation. every selected row is counted.
+6. stable file/sheet/row references, original values, source labels, licenses, saved rule versions, quality flags, and fingerprinted summaries.
+7. documented rules for money, dates, missing customers, repeated lines, and unclear returns. repeat imports reuse the same result.
+8. clearly labeled, repeatable sample files; offline value tests; real postgresql tests; the required documentation.
 
-| Requirement | Acceptance | Verification |
+**acceptance criteria and tests:**
+
+| reference | done when | automated or direct check |
 |---|---|---|
-| REQ-O2C-001 | Package installs from lock; API reports alive and migrated DB readiness | Ruff, frozen install, health tests, empty-DB Alembic upgrade |
-| REQ-O2C-002 | Compose defines reproducible dependency-ordered local startup | Compose config, image build, startup and health smoke test (CI/local Docker) |
-| REQ-O2C-003 | Every selected raw row has stable file/sheet/row lineage and preserved values | PostgreSQL raw-value, row-ID, cross-sheet and repeated-line tests |
-| REQ-O2C-004 | Exact prefix selected before validation; insufficient input fails atomically | Exact seven-row fixture crossing sheets; million-row request on ten-row input rolls back |
-| REQ-O2C-005 | GBP uses defined Decimal rounding; malformed input is quarantined | Parameterized parse/edge tests; hand-specified fixture totals; SQL amount constraint |
-| REQ-O2C-006 | Source = accepted + quarantined + excluded; ambiguous returns explicit | Fixture counters/profile/reasons; DB sealing counter/child checks |
-| REQ-O2C-007 | Origin, attribution and transformation notice persist; manifests detect changes | Fixture/hash/archive tests; official-source smoke import and manifest verification |
-| REQ-O2C-008 | Same file/config reuses sealed snapshot; source history cannot be edited | Concurrent/idempotent imports; insert/update/delete rejection; scoped FK tests |
-| REQ-O2C-009 | Small suite works offline with deterministic synthetic input | Same/different seed tests; no network in normal Pytest suite |
+| `REQ-O2C-001` | the app installs repeatably and reports its health | saved-version checks, code checks, empty-database setup, health tests |
+| `REQ-O2C-002` | docker builds and starts in the right order | config/build/startup checks, healthy app/database, successful setup job |
+| `REQ-O2C-003` | every row keeps its source and original values | source links, original values, cross-sheet order, repeated-line tests |
+| `REQ-O2C-004` | exactly the requested original rows are selected | seven-row cross-sheet example; too-short file rollback, including after a loaded batch |
+| `REQ-O2C-005` | money calculations and invalid values are handled correctly | rounding/size/date tests, known sample totals, database amount checks |
+| `REQ-O2C-006` | every selected row is accounted for | accepted/review/excluded totals and checks before locking a batch |
+| `REQ-O2C-007` | source, labels, license, and changes are recorded | sample/file-fingerprint tests and an actual public-file import |
+| `REQ-O2C-008` | saved source records are protected and reruns are safe | change/deletion denial, database links, simultaneous/repeated import tests |
+| `REQ-O2C-009` | small tests are repeatable and work offline | same/different-seed tests and no public download in the test suite |
 
-**Exit:** all implementation tests pass; Docker gate passes on a Docker-equipped host.
-If host capabilities prevent that gate, report Phase 1 implementation as delivered with
-validation pending, not unconditionally complete. Stop for owner approval.
+**finish point:** all nine requirements pass, setup works in docker, limits are recorded, and the owner can review the results. [verified phase 1 results](PROGRESS.md).
 
-## Phase 2 — simulated legacy and target business systems
+## phase 2: practice sales and accounting workflows
 
-**Dependencies:** approved Phase 1; immutable canonical snapshots and rule contracts.
+**needs:** approved phase 1 and its locked source batches.
 
-**Deliverables:**
+**deliverables:**
 
-- Versioned mapping and independent expected-transformation module; tenant/run scoped
-  legacy invoices, target customers/orders/invoice lines/credits, accounting periods and mappings.
-- Immutable cutover checkpoint and idempotency keys; historical migration preserves eligible
-  source business keys and values; reconstructed order headers labeled SIMULATED.
-- PostgreSQL durable worker with claim/lease, cancellation, timeout, retries, outbox,
-  causation/correlation IDs, dead letters and explicit prerequisite ordering.
-- Append-oriented AR/GL postings, receipts, allocations, overpayment/unapplied liability,
-  compensating reversals and illustrative approval/closed-period rules.
-- Seeded, versioned missing-workflow simulator with explicit credit/return linking policy.
-  Baseline expected values come from source and rules independently of observed target data.
-- Minimal React/TypeScript target sandbox for create/approve/fulfill/invoice/receive/credit;
-  enforce business states and baseline role/tenant boundaries on backend routes immediately.
+- versioned rules for moving eligible sales lines from an old practice system to a new one. expected results are calculated independently of the new system's output.
+- records for customers, orders, deliveries, invoices, credits, accounting periods, and account mappings. each record belongs to a specific company and run.
+- a saved migration checkpoint and repeat-run keys, so running a transfer twice doesn't post money twice. reconstructed orders are labeled `SIMULATED`.
+- a background worker using the database for queued jobs, progress, cancellation, time limits, safe retries, and recovery after restart.
+- stored events with links showing what caused each step. events that can't be processed get clear reasons and a separate failed queue.
+- practice accounting entries for invoices, receipts, partial payments, credits, reversals, overpayments, and unapplied cash. posted history is kept.
+- rules for closed periods, approvals, who can approve, and which steps must happen first.
+- a repeatable generator for missing workflow fields, with a saved seed and version. supported returns need explicit links to their original records.
+- a basic react/typescript sandbox for creating, approving, fulfilling, invoicing, receiving payment, and crediting test orders. the server enforces permissions.
 
-**Acceptance:** eligible source count/amounts preserved; accounting examples have exact GBP
-results and balanced journals; replay and migration rerun create no duplicate financial effect;
-invalid transitions and closed periods are rejected; worker recovery survives API restart.
+**acceptance criteria:**
 
-**Automated tests:** unit rounding/state/expected-mapping tests; property checks for balanced
-postings and conserved AR; PostgreSQL migration/outbox/retry/lease tests; API role/tenant denies;
-Playwright sandbox smoke flows with independent DB assertions. Establish BIZ-01..07,
-CTL-01..04 and ERR-01..05 behavior fixtures; full catalog execution is gated later.
+- eligible source counts, keys, and amounts survive the transfer.
+- accounting entries balance and match independently calculated examples.
+- partial payments leave the correct amount owed. excess cash follows an explicit later-allocation path.
+- repeat transfers and repeated events don't create extra financial entries.
+- invalid step order, self-approval where controlled, and closed-period posting are rejected.
+- a stopped worker can recover without losing or doubling work.
 
-**Exit:** reviewed accounting/rule policy, verified migration and sandbox, runnable seeded demo;
-documented limitations and no unimplemented success responses. Stop for review.
+**automated tests:** amount/state/rule tests; checks that accounting stays balanced; real database transfer/event/retry tests; permission and company-access denial tests; playwright browser flows with separate database checks. establish behavior for `BIZ-01..07`, `CTL-01..04`, and `ERR-01..05`.
 
-## Phase 3 — requirement-driven test operations and evidence
+**finish point:** a repeatable practice workflow works from source through accounting. the accounting rules and limits are documented. stop for review.
 
-**Dependencies:** approved Phase 2; working sandbox, worker and independent SQL expectations.
+## phase 3: plan tests and keep the results
 
-**Deliverables:**
+**needs:** approved phase 2, working practice screens, the job worker, and independent expected results.
 
-- Requirements/control registry and versioned scenarios with owner, priority, preconditions,
-  roles, steps, examples, acceptance criteria and many-to-many requirement/test links.
-- Validated declarative JSON/YAML schema; allowlisted browser actions/selectors and curated
-  bound SQL assertion templates with least-privilege read-only DB role, time/row limits.
-- Durable test runs with snapshot/build/scenario/rule versions, status transitions, cancellation,
-  retry/error/skip semantics, independent assertion outcomes and progress.
-- Playwright execution against the separate sandbox routes; failure screenshots, redacted
-  query excerpts and expected/actual assertions; no arbitrary script or SQL execution.
-- Local evidence directory with append-oriented metadata, artifact/manifest hashes and run IDs.
-- Basic requirement/scenario views, dataset upload/provenance view, run form and results UI.
-  Validate upload size/type; preserve the same ingestion contract introduced in Phase 1.
+**deliverables:**
 
-**Acceptance:** a user can link a requirement, approve a version, run it from dashboard and
-inspect assertions/evidence; edits create new versions; restart/cancel/error paths remain
-explicit; missing required assertions/evidence never produce success.
+- requirements with owners, priority, examples, edge cases, and acceptance criteria.
+- versioned test scenarios linked to requirements. each has a role, starting conditions, ordered steps, and expected outcomes. edits make a new version.
+- validated json/yaml test definitions. only approved browser actions and saved database checks can run; arbitrary code and queries aren't allowed.
+- browser runs against the practice app, plus separate read-only database checks with bound inputs and time/row limits.
+- runs with saved source, build, rule, and test versions. show completed, failed, error, skipped, cancelled, and retry states clearly.
+- saved results, failure screenshots, safe query excerpts, expected/actual values, timings, and file fingerprints. old evidence stays available.
+- simple screens for requirements, scenarios, file upload, source details, starting runs, and viewing results. uploads keep phase 1's import rules and have size/type limits.
 
-**Automated tests:** registry/version/link integration tests; definition rejection and injection
-tests; bounded SQL and read-only permission tests; worker recovery/cancel tests; evidence hash
-and redaction tests; Playwright intake-to-run and intentional-failure screenshot flow.
+**acceptance criteria:**
 
-**Exit:** end-to-end scenario execution has independent financial assertions and preserved
-evidence; traceability matrix reports untested/failed/skipped correctly. Stop for review.
+- someone can link a requirement, approve a scenario version, run it, and inspect the results from the dashboard.
+- changing a scenario doesn't overwrite its approved history.
+- a restart, cancellation, or error leaves an honest run status.
+- missing checks or missing required evidence can't turn into a pass.
 
-## Phase 4 — reconciliation, causal trace and defect operations
+**automated tests:** version/link tests; invalid-definition and unsafe-input denial; read-only database limits; worker restart/cancellation; evidence fingerprints and redaction; browser flow from requirement to run; intentional failure with a screenshot.
 
-**Dependencies:** approved Phase 3; observable stage lineage and independent expected data.
+**finish point:** browser and database tests run together and keep useful evidence. coverage shows untested, failed, and skipped work clearly. stop for review.
 
-**Deliverables:**
+## phase 4: compare records and find where they changed
 
-- Set-based count/key/amount/account/period/cardinality reconciliation with clear accepted,
-  quarantined and excluded populations. Source repeats are distinct from replayed target keys.
-- Explicit lineage graph supporting one-to-many GL, many-to-many allocations and credits;
-  ordered causal traversal, missing-stage handling and first observed divergence.
-- Deterministic root candidate with rule, evidence and confirmed/probable/unresolved label;
-  suggestions only, no automated financial correction or invented definite roots.
-- Isolated disposable fault profiles for every specified supported category; fixed seed,
-  eligibility, requested/actual injected counts and evaluator-only hidden manifest schema.
-  Runtime validator credentials cannot read evaluator ground truth.
-- Finding fingerprints and symptom grouping; defect state machine, assignment/notes, linked
-  reruns, failed retest reopening and retained original evidence.
-- Reconciliation dashboard, trace explorer and defect views with real observed data.
+**needs:** approved phase 3 and links between each step's records.
 
-**Acceptance:** clean deterministic fixtures reconcile independently; known anomalies remain
-input-quality findings; injected single faults produce expected earliest divergence; missing
-linkage/compound ambiguity stays explicit; distinct defects aren't merged by symptom grouping.
+**deliverables:**
 
-**Automated tests:** REC-01..08; independent clean/injected/compound fixtures; graph/cardinality
-and missing-log tests; manifest-access denial; deterministic profile selection; defect lifecycle,
-fingerprint and retest tests; Playwright failed entity → trace → defect → retest flow.
+- bulk comparisons of record counts, keys, signed amounts, accounts, dates, periods, and expected numbers of linked records. usable and review populations stay separate.
+- links across source, staging, target, customer balances, receipts, credits, and accounting entries, including one-to-many and many-to-many links.
+- a trace view showing the first observed point where expected and actual values differ. use causal links, not timestamps alone.
+- clear confidence labels: confirmed, probable, or unresolved. missing logs or unclear links don't produce a made-up definite cause. suggested fixes never post money automatically.
+- repeatable, disposable runs with deliberate test faults: missing/duplicate rows, wrong amounts/accounts/periods, lost/repeated/out-of-order events, bad transitions, orphan receipts, skipped approval, permission flaws, and missing links.
+- saved requested/actual fault counts. a hidden answer list stays in a separate evaluator area that runtime checks can't read.
+- linked findings and issues, with ownership, notes, severity, state changes, and retest history. group related symptoms without merging separate defects.
+- simple comparison, trace, and issue screens. a failed retest reopens the issue and keeps the original evidence.
 
-**Exit:** publish per-fault small-cohort results with denominators and unknowns. Do not claim
-large-scale precision/recall before Phase 6 measurement. Stop for review.
+**acceptance criteria:**
 
-## Phase 5 — governance, review, risk and export
+- clean sample records match independently calculated expectations.
+- original source problems remain separate from deliberately added faults.
+- supported single faults point to the correct first faulty step.
+- unclear or combined cases remain explicit.
+- related symptoms and distinct issues aren't confused.
 
-**Dependencies:** approved Phase 4; trustworthy evidence, findings and defect operations.
+**automated tests:** `REC-01..08`; clean/single/combined fault samples; missing-link and missing-log cases; hidden-answer access denial; repeatable fault selection; issue grouping/state/retest tests; a browser path from failed record to trace to issue to retest.
 
-**Deliverables:**
+**finish point:** publish small-sample results by fault type with the actual counts and unclear cases. large-scale accuracy claims wait for phase 6. stop for review.
 
-- Versioned impact/likelihood criteria and raw evidence; score bands from specification,
-  monetary exposure separate from severity; hard blockers for specified critical controls.
-- Release-readiness gate for required results, execution errors, evidence, high/critical defects,
-  reviewer approval and scoped unexpired waivers; no waivers for selected hard blockers.
-- Reviewer separation, append-oriented reviews/sign-off, role assignments and activity log;
-  entity/artifact/route/API tenant checks consistently enforced.
-- Printable HTML workpaper plus CSV/JSON evidence bundle, provenance, query template/bind
-  parameters, versions, exclusions, screenshots, conclusions/limitations and hashed manifest.
-- Dashboard readiness, coverage, evidence export and reviewer workflow.
+## phase 5: review, permissions, and reports
 
-**Acceptance:** missing/error/skipped mandatory work blocks release readiness; self-approval
-and expired/invalid waivers fail; signed history remains inspectable; exports reproduce the
-run population, results and manifest; UAT pass is distinct from control evidence sufficiency.
+**needs:** approved phase 4, trustworthy saved evidence, and working issue/retest handling.
 
-**Automated tests:** risk boundary/property tests; gate truth table and blocker/waiver expiry
-tests; AUTH-01..04 with direct endpoint, cross-tenant ID and artifact denial tests; sign-off
-revision tests; bundle/hash/CSV safety checks; Playwright reviewer and export flow.
+**deliverables:**
 
-**Exit:** security/threat-model review and evidence package inspection complete; no claim of
-statutory compliance or formal audit opinion. Stop for review.
+- documented 1-to-5 impact and likelihood ratings, their evidence, and a versioned score: impact times likelihood. show money exposure separately.
+- low/moderate/high/critical bands from the requirements, plus hard blockers for selected serious permission, duplicate-posting, and balance failures.
+- a release-readiness check for required tests, errors, missing evidence, open serious issues, reviewer approval, and any allowed exception approvals.
+- scoped, justified exception approvals with expiry dates. selected hard blockers can't be waived.
+- reviewer separation, saved decisions, role assignments, and an activity log. users can't approve their own controlled change or rewrite signed evidence.
+- server checks on every protected route, record, company scope, and evidence file.
+- a readable printable report and csv/json evidence bundle. include scope, source, exclusions, versions, checks, expected/actual results, limits, review decisions, and file fingerprints.
+- simple readiness, coverage, evidence, and reviewer screens.
 
-## Phase 6 — complete catalog, measured validation and demonstration
+**acceptance criteria:**
 
-**Dependencies:** approved Phase 5; all features and curated test/scenario definitions.
+- failed, skipped, missing, or errored required work blocks a release pass.
+- expired exceptions, self-approval, and forbidden overrides fail.
+- old signed decisions and evidence remain available.
+- exported reports match the saved run and explain limits.
+- passing user tests isn't presented as proof of regulatory compliance.
 
-**Deliverables:**
+**automated tests:** score boundaries; release/exception rule combinations and expiry; `AUTH-01..04`; direct endpoint and other-company access denial; file access checks; signed-history tests; export/fingerprint/csv safety; reviewer and report browser flows.
 
-- All 32 named scenarios in specification §5 mapped to REQ/CTL IDs, fixtures, independent
-  expected results and failure evidence. Mandatory clean baseline executes every required test.
-- CI lint/type checks/migration/unit/PostgreSQL/security/browser stages using synthetic data;
-  manual/scheduled benchmark path with pinned official public source and artifact retention.
-- Reproducible 10k/100k/1M raw-row cohorts; deterministic exact prefix, all disposition counts,
-  unique invoices and generated record counts; warm-up plus three measured trials per cohort.
-- Record hardware, OS, versions, indexes/query plans, cold/warm conditions, seed/fault rates,
-  wall time, throughput, peak memory where measurable and p50/p95 trace latency.
-- Evaluate precision/recall using distinct entity + stage + category matches against hidden
-  manifest only after run; separate unsupported, ambiguous and input-quality populations.
-- Compare supported single-root accuracy, compound cases and unresolved cases separately.
-  Compare manual-reference query/task counts to explorer; human time claims require blinded
-  human measurements. Preserve equivalent workloads for any baseline comparison.
-- Updated architecture/ERD, threat model, catalogs, benchmarks, limitations, screenshots,
-  walkthrough and sample workpaper with only verified metrics.
+**finish point:** review the security risks and a sample evidence package. keep the project clearly separate from a formal audit opinion. stop for review.
 
-**Acceptance:** exactly 1M selected raw lines fully accounted for; all 32 scenarios operational;
-clean accepted financial population has no unexplained variance; reproducibility excludes only
-documented timestamps/IDs; proposed >=95% detection precision/recall and >=90% supported single
-root accuracy reported as passed/failed against actual denominators. Performance targets
-(<=60s set-based reconciliation, <=20min bulk path) are stretch targets with measured results,
-not reasons to suppress exceptions or reduce workload silently.
+## phase 6: full testing and measured results
 
-**Automated tests:** full unit/integration/property/security/Playwright/fault catalog;
-REG-01..04; benchmark cohort-repeatability/metric-denominator tests; empty-DB deployment and
-dashboard-only walkthrough. Rerun failed gates after correction and retain honest results.
+**needs:** approved phase 5 and all planned features.
 
-**Exit:** report every specification acceptance objective passed/failed/pending, unresolved
-defects and reproducible evidence. Owner decides whether to approve the portfolio release.
+**deliverables:**
 
-## Dependency and approval boundaries
+- all 32 named business scenarios linked to requirements, controls, independent expectations, and evidence. a clean run executes every required scenario.
+- automated code, type, empty-database, unit, database, security, and browser checks using made-up samples.
+- a manual/scheduled large-run path using the official file and its trusted fingerprint.
+- repeatable groups of 10,000, 100,000, and 1,000,000 original rows. account for accepted, review, excluded, unique-invoice, and generated-record counts separately.
+- a documented warm-up and three measured trials per size. save hardware, software, indexes, query plans, cold/warm conditions, seeds, fault rates, timings, memory where measurable, throughput, and p50/p95 lookup times. time browser tests separately.
+- precision/recall measured against the hidden fault list only after execution, matched by record, stage, and fault type. report source-quality, unsupported, and unclear findings separately.
+- root accuracy for supported single faults; unresolved counts as incorrect. report combined faults separately.
+- fair comparisons with equivalent workloads. human time-savings claims need measured blinded human tasks; otherwise report scripted task/query counts.
+- updated docs, security notes, measured results, limits, sample report, screenshots, and a walkthrough.
 
-`P1 provenance → P2 business data → P3 executable tests → P4 investigation → P5 governance → P6 measurement`.
-Within each phase, unit and PostgreSQL modules are independently testable through fixtures;
-the phase gate verifies their integration. Security and CI start with the surfaces introduced
-in each phase; Phase 5/6 consolidate them rather than defer basic correctness until the end.
+**acceptance criteria:**
+
+- exactly one million selected original rows are accounted for, without dropping bad rows before selection.
+- all 32 scenarios work and required clean checks actually run.
+- accepted clean financial records have no unexplained count, amount, account, or balance mismatch.
+- fixed inputs/settings repeat the same meaningful outputs; only documented timestamps or generated ids may differ.
+- report passed/failed against the proposed 95% precision/recall and 90% single-root accuracy targets, with actual denominators.
+- measure the stretch goals of 60 seconds for bulk comparisons and 20 minutes for the full bulk path. don't reduce work or hide exceptions to claim a pass.
+- the user workflow can be completed through the dashboard.
+
+**automated tests:** full unit/database/security/browser/fault suite; `REG-01..04`; repeatable large-run selection and measurement calculations; empty-database startup; dashboard walkthrough. fix failures and keep honest results.
+
+**finish point:** report every objective as passed, failed, or pending, with known issues and repeatable evidence. the owner decides whether the project is ready for release.
+
+## how the phases depend on each other
+
+saved source data comes first. practice business records build on that. test runs use those records. tracing uses the saved run evidence. review and reporting use the findings. large-scale measurements come after those parts work.
+
+each phase has its own tests and review point. basic safety and automated checks start with the features they protect; they aren't postponed until the last phase.

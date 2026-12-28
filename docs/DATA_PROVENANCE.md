@@ -1,80 +1,76 @@
-# Dataset provenance and source-v1 policy
+# where the data comes from
 
-## Attribution and licensing
+this page explains how the original data stays traceable and what happens to rows with problems. the current rules are called `source-v1`.
 
-Chen, D. (2012). *Online Retail II* [Dataset]. UCI Machine Learning Repository.
-https://doi.org/10.24432/C5CG6D . Official page:
-https://archive.ics.uci.edu/dataset/502/online+retail+ii .
-License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The official page describes 1,067,371 invoice lines, missing values, GBP prices and
-cancellation invoice codes starting with C, case-insensitively.
+## the public file
 
-Synthetic fixture data is generated independently by TraceLedger under CC0-1.0 and
-is not a historical transaction population. Generated invoice/SKU/customer keys have
-`SYN-` prefixes, descriptions say SIMULATED, sheet names say SYNTHETIC, and workbook
-custom properties record `synthetic-source-v1` and the integer seed. These fields
-are included in snapshot manifests when present. Source fixture seed defaults to 42.
-No generated data is presented as the public dataset. Tests of HTTP transport use
-synthetic bytes and do not establish real public-ingestion outcomes.
+the source is online retail ii, shared by daqing chen through the uci machine learning repository in 2012.
 
-## Capture and selection
+- [official dataset](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
+- [citation and doi](https://doi.org/10.24432/C5CG6D)
+- [cc by 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-The raw file is archived at `data/raw/archive/<sha256>.xlsx` without overwriting an
-existing source; existing copies are verified before reuse. Workbook bytes retain the
-original Excel representation. Source-row JSON stores typed logical cell values:
-null, string, integer/float, boolean and ISO date/datetime; formulas are preserved as
-strings, never evaluated. Original filename, sheet name/ordinal, physical row ordinal
-(header is row 1) and selected ordinal are stored.
+the dataset describes 1,067,371 invoice lines, with missing values and prices in british pounds. invoice numbers beginning with `C` or `c` indicate cancellations.
 
-Canonical order is workbook sheet ordinal, then physical row ordinal starting at 2.
-`--limit N` selects exactly N raw rows **before** validation, including invalid/empty
-rows in the worksheet's used range. It fails atomically if too few rows are available.
-`--full` selects all used data rows; header-only/empty populations fail. Unselected
-rows beyond a prefix are outside the snapshot, not counted as exclusions.
-Required columns match the official workbook; InvoiceNo/UnitPrice/CustomerID aliases
-are also accepted. Unexpected/duplicate/missing headers reject the workbook. There is
-no silent column dropping, row filtering or source deduplication.
+## the made-up samples
 
-## Normalization and quarantine
+the sample generator creates independent practice data under `CC0-1.0`. its invoice, product, and customer ids start with `SYN-`. descriptions say `SIMULATED`, and sheet names say `SYNTHETIC`.
 
-Rules version: **source-v1**. GBP only; no FX/tax/COGS/shipping policy is invented.
+the file also records the generator version, `synthetic-source-v1`, and its seed. a seed is the starting number that makes the same sample repeatable. the default is `42`. these details are saved with the import.
 
-| Input | Policy |
+some download tests use these made-up files to check the download code. those tests aren't presented as proof of importing the real public file. the real-file check is recorded separately in [the results](PROGRESS.md).
+
+## keep the original
+
+the original file is stored at `data/raw/archive/<sha256>.xlsx`. its filename comes from a fingerprint of its contents. an existing copy is checked before reuse and isn't overwritten.
+
+each saved source row keeps its original file, sheet name, sheet position, row number, and values. the snapshot records the first import filename. the saved workbook keeps excel's formatting too. formulas are kept as text and aren't run.
+
+## choose rows before checking them
+
+rows are selected in workbook sheet order, then original row order. row 1 is the header, so data starts at row 2.
+
+- `--limit 10000` selects exactly the first 10,000 original rows, including invalid or empty rows inside the sheet's used range.
+- `--full` selects all data rows in that used range.
+- if the file has too few rows, the import fails and its database changes are rolled back.
+- rows after a chosen limit are outside that saved batch. they aren't quietly counted as excluded.
+
+the expected column names must be present. `InvoiceNo`, `UnitPrice`, and `CustomerID` are accepted alternatives to the official workbook headings. missing, repeated, or unexpected column names reject the file.
+
+## how values are handled
+
+| value | rule |
 |---|---|
-| Invoice and stock keys | Retain as text, trim surrounding whitespace; missing/blank keys quarantine; integral Excel numbers convert to integral text |
-| Excel display zeros | Actual text zeros retained; numeric display-mask zeros cannot be reconstructed as facts; raw workbook preserves mask |
-| Quantity | Finite whole signed source value in bigint range; positive accepted; zero/negative/invalid quarantine |
-| Unit price | `Decimal(str(cell value))`; finite positive, <10^18, at most 6 decimal places; unsupported/zero/negative quarantine |
-| Amount | Quantity × price in Decimal, `ROUND_HALF_UP` to 0.01 GBP; magnitude <10^24 or quarantine |
-| Date | Excel datetime or ISO datetime text; retain source-local naive value; invalid, date-only object or timezone-bearing values quarantine |
-| Customer | Null/blank -> customer_id NULL and status UNKNOWN; accepted if other fields valid |
-| Description/country | Optional; empty description flagged; raw value retained |
-| C/c cancellation code | Flag and quarantine as unmatched_cancellation; no inferred original invoice/credit link |
-| Negative source quantity | Flag and quarantine as unsupported_negative_quantity, even if a cancellation code is also present |
-| Repeated logical raw row | Preserve each physical occurrence and stable line ID; profile repeats beyond first by raw payload digest across selected population |
-| Unusual price | <=0 flagged and quarantined; >=GBP 10,000 flagged but accepted if otherwise valid; illustrative quality flag, not a fraud finding |
+| invoice and product ids | keep as text; trim outside spaces; missing ids go to review |
+| leading zeros | keep zeros supplied as text; don't invent zeros from a numeric display format |
+| quantity | accept a positive whole number within the database's range; zero, negative, fractional, or invalid values go to review |
+| price | use exact decimals; require a positive value below 10^18 with no more than six decimal places |
+| line amount | multiply quantity by price and round half-up to the nearest penny; amounts at or above 10^24 go to review |
+| date | accept an excel datetime or supported iso date/datetime text; keep the source's local time; invalid or timezone-bearing values go to review |
+| missing customer | keep the row if its other values are valid; save a null customer id and the explicit status `UNKNOWN` |
+| description and country | allow missing values; flag a missing description |
+| cancellation or negative quantity | keep the original row and set it aside; don't guess which original sale it reverses |
+| repeated line | keep every original occurrence with its own row id |
+| unusual price | flag zero/negative prices and send them to review; flag prices of 10,000 pounds or more but allow them if otherwise valid |
 
-Quarantine may have multiple reasons. Profile counters overlap; they must not be summed
-to estimate quarantine count. Unsupported fields retain their raw values. Accepted
-rows represent eligible sales lines only; quarantined returns are an explicitly
-separate exception population until a supported versioned mapping exists.
+an unusual-price flag isn't a fraud finding. several flags can apply to one row, so adding flag counts won't give the number of review rows.
 
-`source_count = accepted_count + quarantined_count + excluded_count`. Phase 1 has no
-exclusion rule, so excluded_count is always zero. The database checks that counters
-match actual dispositions and that accepted/quarantined children match before sealing.
-`accepted_unique_invoices` counts distinct accepted invoice numbers, not orders.
+technical review reasons include `unmatched_cancellation` and `unsupported_negative_quantity`. the [test list](TEST_CATALOG.md) shows checks for the other invalid values. no credit, shipment, payment, approval, or accounting history is invented during import.
 
-## Manifest and repeatability
+## account for every selected row
 
-The deterministic JSON manifest records source digest, snapshot ID, origin, citation,
-license, transformation notice, rules version, exact selection, selected sheets,
-population totals, accepted unique invoices, profile and available generator metadata.
-Canonical sorted compact UTF-8 JSON is SHA-256 hashed in `dataset_snapshot`.
-Creation timestamps, archive paths and filenames are outside semantic identity.
-Changing seed, source bytes, declared origin, selection or rules makes a new snapshot.
-Importing identical bytes/config returns the prior sealed manifest.
+**original rows = accepted rows + rows set aside for review + excluded rows.**
 
-Retain the archive plus trusted DB manifest hashes for verification. Hashes are not
-digital signatures and do not prevent a privileged owner changing both content and
-the stored hash. Future simulated and fault-injected datasets will use separate run
-entities and labels, not modifications to these source rows.
+the database checks the stored rows before locking a batch. phase 1 has no exclusion rule, so the excluded total is always zero.
+
+`accepted_unique_invoices` counts different accepted invoice numbers. it isn't an order count.
+
+## the saved summary
+
+each batch has a summary called a manifest. it records the file fingerprint, source, license, rule version, selected sheets, row counts, quality flags, and sample seed/version where available. it also explains the changes made when values were checked.
+
+the summary has its own sha-256 fingerprint. identical file contents and import settings produce the same saved result. a different file, seed, source label, selection, or rule version creates a new batch. timestamps and renamed filenames don't change that identity; the first successful import filename stays recorded.
+
+`PUBLIC` is a declaration made by the caller. the download task fetches only from the official uci link, and a known file fingerprint can be required. a label alone doesn't verify an arbitrary file's source. generated samples can't be imported with a public label.
+
+keep trusted fingerprints alongside the original files. someone who controls both the files and saved fingerprints could change both. later simulated business records and deliberately introduced test faults will be stored separately from these source rows.

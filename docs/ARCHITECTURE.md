@@ -1,119 +1,77 @@
-# Architecture
+# how the parts fit together
 
-## Implemented Phase 1 boundary
+phase 1 has three main parts: the original data files, a python app, and a postgresql database. docker starts them in the right order.
 
-Modular Python application with FastAPI health routes and developer fixture/import
-tasks; PostgreSQL relational core managed by Alembic. No worker, React application,
-target business model, financial posting engine or UAT executor is implemented yet.
-There are no mocked business-success responses. Future modules follow the
-[implementation plan](IMPLEMENTATION_PLAN.md).
+## what happens to a file
 
 ```mermaid
 flowchart LR
-    UCI[Official UCI ZIP] --> Fetch[Developer fetch task]
-    Seed[Seeded synthetic fixture generator] --> XLSX[XLSX input]
-    Fetch --> XLSX
-    XLSX --> Archive[SHA-256 addressed raw archive]
-    Archive --> Select[Workbook sheet / physical row prefix]
-    Select --> Parse[Versioned validation + Decimal normalization]
-    Parse --> COPY[Bounded COPY batches / one transaction]
-    COPY --> DB[(PostgreSQL)]
-    DB --> Seal[Counter + disposition validation / seal]
-    Seal --> Manifest[Hashed deterministic manifest]
-    API[FastAPI health] --> DB
+    file[public file or made-up sample] --> copy[save the original file]
+    copy --> pick[select rows in file order]
+    pick --> check[check values and amounts]
+    check --> accepted[save usable rows]
+    check --> review[save rows that need review]
+    accepted --> seal[check totals and lock the saved batch]
+    review --> seal
+    seal --> report[save a summary and file fingerprints]
 ```
 
-Compose starts PostgreSQL, waits for health, runs migrations once, then starts API.
-Opt-in tools mount local `data/` and `artifacts/`; DB uses a named volume. API is loopback
-only, DB has no host port. A single image is sufficient for Phase 1. Dependencies are
-resolved across platforms in `uv.lock`; containers use frozen installs without dev tools.
+nothing gets dropped just because it has a problem. every selected row is counted and keeps its file, sheet, and row reference. repeated lines stay separate.
 
-## Implemented schema
+a saved batch is called a snapshot. it contains the rows from one file and one set of import settings. importing the same file with the same settings reuses that snapshot.
+
+## the docker services
+
+| name | job | expected result |
+|---|---|---|
+| `db` | stores the data in postgresql | stays running and healthy |
+| `migrate` | sets up or updates database tables | finishes with exit code `0` |
+| `api` | runs the python app and health checks | stays running and healthy |
+| `tools` | creates samples and imports files | finishes after each command |
+| `checks` | runs tests in its own temporary database | finishes with exit code `0` if every required test passes |
+
+the database gets ready first. then the table setup runs. the app starts after that succeeds. the app is reachable only on this computer at `127.0.0.1:8000`; the database has no public host port.
+
+the database uses a saved docker volume. the `data/` and `artifacts/` folders are shared with the short-lived tools and test containers when needed. stopping the app doesn't erase the database.
+
+## what the database stores
+
+| table | plain meaning |
+|---|---|
+| `dataset_snapshot` | the file's source, import settings, totals, and saved summary |
+| `source_row` | each original row, its values, its location, and what happened to it |
+| `normalized_line` | usable rows with checked dates, customer status, and amounts |
+| `quarantine_record` | rows set aside for review, with the reasons listed |
 
 ```mermaid
 erDiagram
     dataset_snapshot ||--|{ source_row : contains
     source_row ||--o| normalized_line : accepted
-    source_row ||--o| quarantine_record : quarantined
-    dataset_snapshot {
-      text id PK
-      text file_sha256
-      text origin
-      jsonb selection
-      bigint source_count
-      bigint accepted_count
-      bigint quarantined_count
-      bigint excluded_count
-      jsonb profile
-      jsonb manifest
-      text manifest_sha256
-      boolean sealed
-    }
-    source_row {
-      text snapshot_id PK,FK
-      text id PK
-      text sheet_name
-      int sheet_ordinal
-      int row_ordinal
-      bigint selection_ordinal
-      jsonb raw_values
-      text payload_sha256
-      text disposition
-      jsonb flags
-    }
-    normalized_line {
-      text snapshot_id PK,FK
-      text source_row_id PK,FK
-      text invoice_number
-      text stock_code
-      bigint quantity
-      numeric unit_price
-      numeric amount_gbp
-      timestamp invoice_at
-      text customer_id
-      text customer_status
-      text currency
-    }
-    quarantine_record {
-      text snapshot_id PK,FK
-      text source_row_id PK,FK
-      jsonb reasons
-    }
+    source_row ||--o| quarantine_record : needs_review
 ```
 
-Source-row IDs hash `[file SHA-256, sheet name, physical row number]`, independently
-of invoice and SKU. Snapshot identity hashes file SHA, declared origin, selection/rules
-version and available synthetic generator metadata. Same bytes under another filename
-reuse the original snapshot; `input_filename` records the first successful import name.
-Composite FKs prevent linking normalized/quarantine rows to a different population.
+database links prevent a checked row from accidentally pointing to a different saved batch. a row's stable id comes from the file fingerprint, sheet name, and original row number. invoice number plus product code isn't enough because real files can repeat those values.
 
-`unit_price NUMERIC(24,6)`, `amount_gbp NUMERIC(26,2)` and positive bigint quantity
-avoid binary financial arithmetic in canonical storage. A SQL check independently
-enforces `amount_gbp = round(quantity * unit_price, 2)`. Invoice timestamps are naive
-source-local values; there is no unsupported assumption that UCI's dates are UTC.
+## how amounts and original records are protected
 
-Raw, normalized and quarantine tables are append-only through row triggers. Sealing
-validates actual raw dispositions, child counts and child disposition consistency.
-Parent-row locks prevent source inserts racing a seal; advisory transaction locks
-serialize identical imports. One transaction rolls back all DB writes on failure, even
-after earlier COPY batches. An archived input may remain after a failed import, which
-preserves evidence and is not a successful snapshot.
+prices use exact decimal values with up to six decimal places. line amounts round half-up to two decimal places, in british pounds. the database checks the calculation too. the technical fields are `unit_price NUMERIC(24,6)` and `amount_gbp NUMERIC(26,2)`.
 
-## Trust and operational limits
+dates keep the source's local time. the app doesn't guess a time zone that the file hasn't supplied.
 
-- PUBLIC/SYNTHETIC comes from the task caller; generated synthetic metadata prevents
-  accidental public labeling. `fetch-public` is restricted to the official UCI URL.
-- Original XLSX bytes are preserved; raw JSON retains logical types/values, not Excel
-  display formatting. Formatting and numeric display masks remain in the archive.
-- File/manifest hashes detect changes when compared with trusted hashes. DB owner and
-  filesystem owner can still bypass controls; this is not tamper-proof storage.
-- Credentials are local environment values; ordinary task failures suppress database
-  connection details. This phase has no remote users or sensitive protected APIs.
-- Tenant/user roles and least-privilege assertion/evaluator credentials will be introduced
-  with the business/UAT surfaces; Compose's development DB owner is not a production role.
-- No Redis, message broker or orchestration platform. Durable PostgreSQL jobs start in
-  Phase 2. Downstream tables are added only alongside their implemented behavior.
-- The raw archive uses atomic publication via a same-filesystem hard link; use a local
-  filesystem supporting hard links (standard NTFS/ext4 and Docker Desktop bind mounts).
-- Current immutable-snapshot migration is forward-only. Restore a trusted backup instead
-  of destructively downgrading provenance. Later schema changes use new revisions.
+rows are loaded in batches using postgresql's `COPY` tool. one database transaction covers the whole import: if a later step fails, none of that import's database changes are saved. the archived original file can remain as evidence of the attempted import.
+
+before a snapshot is locked, the database checks its row totals and the links to usable or review rows. locked snapshots and their source rows can't be changed through normal app operations. database locks keep simultaneous imports from creating duplicate snapshots.
+
+a file fingerprint, also called a sha-256 hash, helps check whether bytes changed. it must be compared with a trusted saved fingerprint. someone with full control of both the files and database could change both; the storage isn't tamper-proof.
+
+## how the checks run
+
+`scripts/check_phase1.py` checks package versions, code style, and formatting. it creates a new empty test database, runs all phase 1 tests, and removes only that database afterward. failed or skipped required tests make the check fail. results are saved in `artifacts/`.
+
+the normal app image doesn't include test-only tools. the app uses python, fastapi, sqlalchemy, psycopg, and alembic. the package versions are saved in `uv.lock` so another setup can use the same versions.
+
+## what's still planned
+
+there's no dashboard, payment workflow, accounting posting engine, or background test worker yet. the [plan](IMPLEMENTATION_PLAN.md) shows when each part will be built.
+
+user roles and company-level data separation will be added with the business screens and tests. the current database owner is for local development. the saved-file step needs a local drive that supports hard links; the current windows/docker setup passed that check.

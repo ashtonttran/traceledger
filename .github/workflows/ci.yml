@@ -1,4 +1,4 @@
-name: Phase 1 checks
+name: phase 1 checks
 on: [push, pull_request, workflow_dispatch]
 jobs:
   foundation:
@@ -27,13 +27,13 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -ra
-      - name: Validate Compose and build application image
+      - name: check the docker setup and build the app
         env:
           POSTGRES_PASSWORD: ci-disposable-only
         run: |
           docker compose config --quiet
           docker compose build api
-      - name: Start Compose and exercise synthetic import
+      - name: start the app and import sample data
         env:
           POSTGRES_PASSWORD: ci-disposable-only
         run: |
@@ -45,3 +45,13 @@ jobs:
           docker compose run --rm tools fixture data/raw/SYNTHETIC.xlsx
           docker compose run --rm tools ingest data/raw/SYNTHETIC.xlsx --origin SYNTHETIC --full > /tmp/manifest.json
           python -c "import json; m=json.load(open('/tmp/manifest.json')); assert (m['source_count'],m['accepted_count'],m['quarantined_count']) == (10,5,5)"
+          docker compose --profile test run --build --rm checks
+      - name: save test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-docker-tests
+          path: |
+            artifacts/phase1-docker-tests.xml
+            artifacts/phase1-docker-tests.json
+          if-no-files-found: ignore

@@ -17,7 +17,7 @@ this is the full requirements reference. start with the [readme](README.md) for 
 
 ## product and technical specification | v0.1 | 27 december 2026
 
-status: requirements reference. phase 1 is implemented; see [what passed](docs/PROGRESS.md) for the verified results. large-scale benchmarks haven't been run.
+status: requirements reference. phase 2 adds the financial simulator to the phase 1 foundation and phase 1.5 source dashboard. see [what passed](docs/PROGRESS.md) for verified acceptance checks and [measured results](docs/BENCHMARKS.md) for actual benchmarks. later testing and governance phases remain separate.
 audience: portfolio reviewers, systems assurance engineers, financial systems teams and business uat owners.
 
 ## 1. product intent
@@ -240,6 +240,7 @@ test architecture: unit tests for parsing/rounding/state/risk/rule logic, integr
 ## 12. implementation sequence and definition of done
 
 phase 1 — foundation: repo, compose, schema, attributed dataset import/fixtures, canonical model, public/simulation labels.
+phase 1.5 — source dashboard: react interface, live system health, persistent file imports/progress, searchable source rows, validation, quarantine inspection and provenance. this extends phase 1 without implementing phase 2 business workflows.
 phase 2 — business systems: mock target ui, legacy migration, event-driven ar/gl postings, snapshots, independent expected transformations.
 phase 3 — test operations: requirement versioning, scenario registry, browser execution, sql asserts, evidence and run center.
 phase 4 — differentiation: reconciliation and lineage explorer, fault injection, root attribution, defect lifecycle and retest.

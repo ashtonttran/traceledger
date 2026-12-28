@@ -1,0 +1,309 @@
+{
+  "phase": 2,
+  "status": "passed",
+  "verified_at_utc": "2026-12-28T08:40:16.616457+00:00",
+  "tests": {
+    "backend": {
+      "tests": 138,
+      "passed": 138,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "tests": 11,
+      "passed": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "frontend_unit": {
+      "tests": 3,
+      "passed": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "mandatory_accounting": {
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "required": 39,
+    "test_ids": [
+      "AR-001",
+      "AR-002",
+      "AR-003",
+      "AR-004",
+      "AR-005",
+      "AR-006",
+      "AR-007",
+      "AR-008",
+      "ERP-001",
+      "ERP-002",
+      "ERP-003",
+      "ERP-004",
+      "ERP-005",
+      "ERP-006",
+      "ERP-007",
+      "GL-001",
+      "GL-002",
+      "GL-003",
+      "GL-004",
+      "GL-005",
+      "GL-006",
+      "GL-007",
+      "GL-008",
+      "GL-009",
+      "INT-001",
+      "INT-002",
+      "INT-003",
+      "INT-004",
+      "INT-005",
+      "INT-006",
+      "INT-007",
+      "INT-008",
+      "MIG-001",
+      "MIG-002",
+      "MIG-003",
+      "MIG-004",
+      "MIG-005",
+      "MIG-006",
+      "MIG-007"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "criterion": "docker services start",
+      "status": "passed",
+      "evidence": "healthy db/api/web/import-worker/financial-worker; migrate exit 0"
+    },
+    {
+      "criterion": "database migrations complete",
+      "status": "passed",
+      "evidence": "empty-database regression and existing-volume upgrade through 0004"
+    },
+    {
+      "criterion": "earlier functionality preserved",
+      "status": "passed",
+      "evidence": "all earlier backend and eight source-browser cases pass"
+    },
+    {
+      "criterion": "historical source records inspectable",
+      "status": "passed",
+      "evidence": "legacy grouping, original cancellations, paginated source queries"
+    },
+    {
+      "criterion": "eligible source records migrate",
+      "status": "passed",
+      "evidence": "controlled/public clean-database trials and live 10k background migration"
+    },
+    {
+      "criterion": "users process a sales order",
+      "status": "passed",
+      "evidence": "real browser creates, approves, fulfills and invoices an order"
+    },
+    {
+      "criterion": "invoices post to ar and gl",
+      "status": "passed",
+      "evidence": "ERP/AR/GL/INT catalog and browser source-to-ledger flow"
+    },
+    {
+      "criterion": "receipts, allocations and credits work",
+      "status": "passed",
+      "evidence": "500 invoice - 200 allocation - 50 credit = 250 owed"
+    },
+    {
+      "criterion": "journals balance",
+      "status": "passed",
+      "evidence": "GL-001..009 and zero measured journal variance"
+    },
+    {
+      "criterion": "ar reconciles with gl",
+      "status": "passed",
+      "evidence": "INT-008, independent reader sql and zero benchmark ar/gl variance"
+    },
+    {
+      "criterion": "migration reruns avoid duplicates",
+      "status": "passed",
+      "evidence": "MIG-007, committed-load recovery and browser rerun"
+    },
+    {
+      "criterion": "integration failures are visible",
+      "status": "passed",
+      "evidence": "transient/permanent/retry-limit tests, event history and retry UI"
+    },
+    {
+      "criterion": "transaction lineage preserved",
+      "status": "passed",
+      "evidence": "MIG-004, INT-007, raw-source/unapplied-receipt cases and browser drilldowns"
+    },
+    {
+      "criterion": "subledger and gl dashboard accessible",
+      "status": "passed",
+      "evidence": "actual database queries, full browser suite and automated accessibility"
+    },
+    {
+      "criterion": "read-only sql documented and verified",
+      "status": "passed",
+      "evidence": "actual host login, seven readable schemas, denied writes and eleven example queries"
+    },
+    {
+      "criterion": "automated accounting integrity passes",
+      "status": "passed",
+      "evidence": "39/39 required cases; no failed, skipped or errored mandatory tests"
+    },
+    {
+      "criterion": "required benchmark outcomes documented",
+      "status": "passed",
+      "evidence": "fixture warm-up, three 10k trials, three 100k trials and one million-line capacity trial"
+    }
+  ],
+  "services": [
+    {
+      "Service": "api",
+      "State": "running",
+      "Health": "healthy",
+      "ExitCode": 0,
+      "Image": "traceledger-api"
+    },
+    {
+      "Service": "db",
+      "State": "running",
+      "Health": "healthy",
+      "ExitCode": 0,
+      "Image": "postgres:17.12-bookworm"
+    },
+    {
+      "Service": "financial-worker",
+      "State": "running",
+      "Health": "healthy",
+      "ExitCode": 0,
+      "Image": "traceledger-financial-worker"
+    },
+    {
+      "Service": "import-worker",
+      "State": "running",
+      "Health": "healthy",
+      "ExitCode": 0,
+      "Image": "traceledger-import-worker"
+    },
+    {
+      "Service": "migrate",
+      "State": "exited",
+      "Health": "",
+      "ExitCode": 0,
+      "Image": "traceledger-migrate"
+    },
+    {
+      "Service": "web",
+      "State": "running",
+      "Health": "healthy",
+      "ExitCode": 0,
+      "Image": "traceledger-web"
+    }
+  ],
+  "system": {
+    "api": "online",
+    "database": "online",
+    "schema_revision": "0004",
+    "expected_schema_revision": "0004",
+    "worker": "online",
+    "worker_last_seen": "2026-12-28T08:40:15.833865+00:00",
+    "financial_worker": "online",
+    "financial_worker_last_seen": "2026-12-28T08:40:15.832792+00:00",
+    "database_latency_ms": 0.86,
+    "checked_at": "2026-12-28T08:40:16.612432+00:00"
+  },
+  "host_environment": {
+    "checked_at_utc": "2026-12-28T08:37:21.3866750Z",
+    "windows": "Microsoft Windows 11 Home",
+    "windows_version": "10.0.26300",
+    "physical_memory_kib": 16437020,
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900H",
+    "physical_cores": 14,
+    "logical_cpus": 20,
+    "docker_engine": "29.10.2",
+    "docker_operating_system": "Docker Desktop",
+    "docker_memory_bytes": 8151474176,
+    "compose_version": "5.8.1"
+  },
+  "database_access": {
+    "login": "traceledger_reader",
+    "schemas_readable": 7,
+    "denied_operations": [
+      "UPDATE",
+      "DELETE",
+      "CREATE"
+    ],
+    "passed": true,
+    "host": "127.0.0.1",
+    "port": 5433,
+    "database": "traceledger"
+  },
+  "example_queries": {
+    "passed": true,
+    "queries_executed": 11,
+    "result_row_counts": [
+      1,
+      1,
+      2,
+      9764,
+      0,
+      0,
+      0,
+      288,
+      1,
+      0,
+      7
+    ],
+    "login": "traceledger_reader"
+  },
+  "public_background_migration": {
+    "id": "da308dab-fb44-43eb-a3c4-13f996b13afa",
+    "status": "SUCCEEDED",
+    "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+    "metrics": {
+      "events": 1086,
+      "passed": true,
+      "ar_balance": "200480.46",
+      "ar_entries": 362,
+      "gl_journals": 362,
+      "source_lines": 10000,
+      "staged_lines": 10000,
+      "failed_events": 0,
+      "gl_ar_balance": "200480.46",
+      "target_amount": "200480.46",
+      "accepted_lines": 9764,
+      "ar_gl_variance": "0.00",
+      "eligible_lines": 9764,
+      "excluded_lines": 0,
+      "migrated_lines": 9764,
+      "pending_events": 0,
+      "expected_amount": "200480.46",
+      "traceable_lines": 9764,
+      "invoice_journals": 362,
+      "invoice_postings": 362,
+      "journal_variance": "0.00",
+      "mismatched_lines": 0,
+      "processed_events": 1086,
+      "target_documents": 362,
+      "duplicate_effects": 0,
+      "quarantined_lines": 236,
+      "financial_variance": "0.00",
+      "population_balances": true,
+      "invoice_posted_amount": "200480.46"
+    }
+  },
+  "benchmark_report": "phase2_benchmarks.json",
+  "future_phases_implemented": false,
+  "assurance_engine_boundary": "documented; reusable runtime deferred to future phases",
+  "pending_final_project_milestones": [
+    "three-trial million-line full-project validation",
+    "fault precision/recall/root attribution",
+    "full application roles/tenant/governance coverage",
+    "other-browser and manual accessibility coverage"
+  ],
+  "publication": "not a deployment verification"
+}

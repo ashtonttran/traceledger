@@ -1,5 +1,25 @@
 # what the tests cover
 
+## phase 1.5 dashboard checks
+
+current totals: **78 backend checks, 3 frontend money checks, and 8 browser tests passed**. the backend suite includes 48 real postgresql cases. all required checks ran; none failed or were skipped.
+
+| check group | requirements | independent expectation |
+|---|---|---|
+| `tests/test_dashboard.py`: dataset detail, row listing, search/filter/page bounds | `REQ-O2C-012`, `REQ-O2C-013` | seed-42 sample has 10 rows, 5 accepted, 5 for review, 4 invoices, and 10,004.78 pounds; repeats remain separate; search input stays bound and literal |
+| source-row and canonical manifest endpoints | `REQ-O2C-014`, `REQ-O2C-015` | original values and locations match; another snapshot cannot retrieve the row; downloaded bytes match the trusted canonical fingerprint |
+| upload queue, progress, reuse, invalid-header/source/selection failures | `REQ-O2C-011` | jobs begin queued, progress persists while source rows are uncommitted, success links a sealed snapshot, failure gives a reason without a partial import |
+| upload bounds, origin/type checks, lease ownership and recovery | `REQ-O2C-011` | invalid requests fail; one worker claims a job; an old lease can't overwrite progress; repeated interruption reaches an explicit failure |
+| system state and large decimal serialization | `REQ-O2C-010`, `REQ-O2C-016` | missing worker differs from a healthy database; money and source numeric display values retain their digits |
+| `frontend/src/lib/format.test.ts` | `REQ-O2C-016` | three tests check exact pence, missing amounts, and signs without floating-point money calculations |
+| `frontend/e2e/dashboard.spec.ts` | `REQ-O2C-010` through `REQ-O2C-016` | eight tests drive real upload, progress, tables, review, provenance/download, failures, empty results, delayed responses, retry, mobile navigation, and accessibility |
+
+the accessibility test scans all six views and the upload dialog with wcag 2 a/aa tags. it doesn't replace manual accessibility review. network-error tests abort or delay actual requests; they never supply fake successful business results. the browser's sample is clearly synthetic, versioned, and seeded with `314159`.
+
+the original 52 phase 1 tests remain part of the 78-test backend suite. the current readiness expectation is migration `0002`, and shared seed-42 fixtures retain the first successful import filename. [current results](PROGRESS.md).
+
+## phase 1 baseline
+
 **all 52 phase 1 tests passed.** 22 checked the real postgresql database; the other 30 checked data rules, file handling, samples, and health responses. none failed or were skipped.
 
 the reference codes connect each check to a requirement in the [plan](IMPLEMENTATION_PLAN.md). the exact test names below help find the code. a row set aside for review is called quarantined in the code.
@@ -72,3 +92,55 @@ these are the 32 business scenarios in the [full requirements](../TraceLedger_Pr
 | `REG-01..04` | repeatable business runs from phase 2; full change/release comparisons in phase 6 |
 
 later phases will store the links between requirements, tests, failures, fixes, and review decisions inside the app. phase 1 links are recorded here and in [known limits](DEFECTS.md).
+
+## phase 2 financial simulator regression
+
+`tests/test_finance.py` contains 60 cases, alongside the unchanged behavioral coverage from 78 earlier-phase cases. the current full backend run passes 138 tests with zero failures, errors, or skips. the 39 required accounting cases below use controlled fixtures and independently stated expected amounts, states, mappings, and populations. expectations are not calculated by the posting implementation.
+
+| required id | independent expected result | case family | requirements |
+|---|---|---|---|
+| `MIG-001` | ten source rows = five accepted + five reviewed | `test_migration_catalog` | `REQ-O2C-026` |
+| `MIG-002` | five eligible physical lines become five target lines and four invoices | migration | `REQ-O2C-026` |
+| `MIG-003` | repeated `0.335 × 3` lines total `2.02`; no amount variance | migration | `REQ-O2C-022`, `REQ-O2C-026` |
+| `MIG-004` | all five eligible lines retain downstream lineage | migration | `REQ-O2C-028` |
+| `MIG-005` | five rejected records remain visible with reasons | migration | `REQ-O2C-026` |
+| `MIG-006` | original cancellation remains reviewed, not invented into a sale | migration | `REQ-O2C-021`, `REQ-O2C-026` |
+| `MIG-007` | repeated migration still has four invoice postings and journals | migration | `REQ-O2C-026`, `REQ-O2C-027` |
+| `ERP-001` | order stores its selected customer in draft | `test_erp_catalog` | `REQ-O2C-022` |
+| `ERP-002` | ten at 50 totals 500; three at 0.335 rounds to 1.01 | erp | `REQ-O2C-022` |
+| `ERP-003` | approved → fulfilled → invoiced, with one fulfillment | erp | `REQ-O2C-022` |
+| `ERP-004` | fulfillment before approval is rejected | erp | `REQ-O2C-022` |
+| `ERP-005` | issued invoice totals 500 with a labeled thirty-day due date | erp | `REQ-O2C-022` |
+| `ERP-006` | issued invoice and nondraft lines cannot change | erp | `REQ-O2C-022`, `REQ-O2C-025` |
+| `ERP-007` | credit of 50 leaves 450 owed | erp | `REQ-O2C-022`, `REQ-O2C-024` |
+| `AR-001` | invoice creates a 500 receivable | `test_ar_catalog` | `REQ-O2C-024` |
+| `AR-002` | allocating 200 leaves 300 owed | ar | `REQ-O2C-024` |
+| `AR-003` | allocating 500 settles the invoice | ar | `REQ-O2C-024` |
+| `AR-004` | unallocated receipt leaves 200 unapplied and invoice at 500 | ar | `REQ-O2C-024` |
+| `AR-005` | allocation 200 plus credit 50 leaves 250 | ar | `REQ-O2C-024` |
+| `AR-006` | customer entry sum is 250 in the controlled example | ar | `REQ-O2C-024` |
+| `AR-007` | over-allocation and excess credit are rejected | ar | `REQ-O2C-024` |
+| `AR-008` | reversal restores balance and retains original allocation | ar | `REQ-O2C-024`, `REQ-O2C-025` |
+| `GL-001` | individual invoice journal balances exactly | `test_gl_catalog` | `REQ-O2C-025` |
+| `GL-002` | invoice debit 1100 / credit 4000, each 500 | gl | `REQ-O2C-023`, `REQ-O2C-025` |
+| `GL-003` | receipt debit 1000 / credit 2100, each 200 | gl | `REQ-O2C-023`, `REQ-O2C-025` |
+| `GL-004` | allocation debit 2100 / credit 1100, each 200 | gl | `REQ-O2C-023`, `REQ-O2C-025` |
+| `GL-005` | credit debit 4100 / credit 1100, each 50 | gl | `REQ-O2C-023`, `REQ-O2C-025` |
+| `GL-006` | reversal swaps original debit/credit and retains reference | gl | `REQ-O2C-025` |
+| `GL-007` | closed period rejects posting | gl | `REQ-O2C-023` |
+| `GL-008` | missing mapping produces a visible dead letter and no journal | gl | `REQ-O2C-023`, `REQ-O2C-027` |
+| `GL-009` | posted journal headers and lines reject modification | gl | `REQ-O2C-025` |
+| `INT-001` | invoice reaches one ar entry and one gl journal | `test_integration_catalog` | `REQ-O2C-027` |
+| `INT-002` | receipt and allocation reach correct independent ledgers | integration | `REQ-O2C-027` |
+| `INT-003` | replay creates no second ar entry or journal | integration | `REQ-O2C-027` |
+| `INT-004` | transient failure retries without a partial effect | integration | `REQ-O2C-027` |
+| `INT-005` | permanent error is visible and explicitly retryable after correction | integration | `REQ-O2C-027` |
+| `INT-006` | interrupted posting transaction rolls back; restarted processing posts once | integration | `REQ-O2C-027` |
+| `INT-007` | document, event causation, ar, and gl links are complete | integration | `REQ-O2C-028` |
+| `INT-008` | customer ar and gl control-account movement both equal 500 | integration | `REQ-O2C-024`, `REQ-O2C-025` |
+
+all 39 required cases passed: pass rate `39/39`, failed `0`, skipped `0`, errored `0`. additional cases cover decimal rejection, actual read-only grants, literal/bounded api search, exports, shared-receipt concurrency, cancellation, invoice-line append protection, reversal dependencies, configured aging and period filtering, committed-load restart recovery, zero/ambiguous source quarantine, retry exhaustion, original cancellation values, paginated review, unallocated-receipt lineage, rejected aging overlaps, and waiting for transient recovery with actual stage timestamps.
+
+these are financial-domain regression tests. they do not implement the future reusable assurance engine or count as saved phase 3 scenario executions. [the boundary design](ASSURANCE_BOUNDARIES.md) explains that separation.
+
+`frontend/e2e/financial.spec.ts` adds actual browser order/payment/credit operations, legacy inspection, migration rerun/reconciliation, review inspection, cross-ledger navigation, accessible financial views, mobile layout, and empty/error states. the original eight source-dashboard browser tests remain part of the full browser gate. [final phase 2 validation](PHASE_2_VALIDATION.md) records its actual totals.

@@ -7,6 +7,11 @@ __pycache__/
 .env
 data/raw/*
 !data/raw/.gitkeep
+data/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
 artifacts/*
 !artifacts/.gitkeep
 *.egg-info/

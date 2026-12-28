@@ -3,6 +3,7 @@
 import os
 import shutil
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -93,11 +94,19 @@ def ingest(
     origin: str,
     limit: int | None = None,
     archive: Path = Path("data/raw/archive"),
+    progress: Callable[[dict], None] | None = None,
+    input_filename: str | None = None,
 ) -> dict:
     if origin not in {"PUBLIC", "SYNTHETIC"}:
         raise ValueError("Explicit origin PUBLIC or SYNTHETIC is required")
     if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0):
         raise ValueError("Selection limit must be a positive integer, or None for full dataset")
+
+    def report(**values):
+        if progress is not None:
+            progress(values)
+
+    report(stage="checking_file")
     source, sha = archive_input(path, archive)
     selection = {
         "mode": "FULL" if limit is None else "EXACT_PREFIX",
@@ -112,6 +121,12 @@ def ingest(
     }
     workbook = load_workbook(source, read_only=True, data_only=False)
     try:
+        total_rows = (
+            limit
+            if limit is not None
+            else sum(max((sheet.max_row or 1) - 1, 0) for sheet in workbook.worksheets)
+        )
+        report(stage="reading_workbook", total_rows=total_rows)
         metadata = {prop.name: prop.value for prop in workbook.custom_doc_props}
         fixture = None
         if "TraceLedgerFixtureVersion" in metadata:
@@ -133,6 +148,14 @@ def ingest(
                 {"id": snapshot_id},
             ).scalar_one_or_none()
             if existing is not None:
+                report(
+                    stage="reusing_snapshot",
+                    processed_rows=existing["source_count"],
+                    total_rows=existing["source_count"],
+                    accepted_rows=existing["accepted_count"],
+                    quarantined_rows=existing["quarantined_count"],
+                    reused_snapshot=True,
+                )
                 return existing
             citation = UCI_CITATION if origin == "PUBLIC" else SYNTHETIC_CITATION
             license_name = UCI_LICENSE if origin == "PUBLIC" else "CC0-1.0 (synthetic fixture)"
@@ -150,7 +173,7 @@ def ingest(
                 {
                     "id": snapshot_id,
                     "sha": sha,
-                    "filename": path.name,
+                    "filename": input_filename or path.name,
                     "origin": origin,
                     "citation": citation,
                     "license": license_name,
@@ -176,6 +199,12 @@ def ingest(
                 raw_rows.clear()
                 lines.clear()
                 quarantines.clear()
+                report(
+                    stage="loading_rows",
+                    processed_rows=count,
+                    accepted_rows=accepted,
+                    quarantined_rows=quarantined,
+                )
 
             for sheet_index, sheet in enumerate(workbook.worksheets, start=1):
                 if limit is not None and count == limit:
@@ -232,6 +261,7 @@ def ingest(
             flush()
             if count == 0 or (limit is not None and count != limit):
                 raise ValueError(f"Requested {limit or 'full nonempty'} raw rows; found {count}")
+            report(stage="checking_totals")
             repeated = connection.execute(
                 text("""
                 SELECT COALESCE(sum(n-1),0) FROM

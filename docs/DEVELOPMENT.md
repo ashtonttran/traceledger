@@ -76,4 +76,34 @@ files are never silently overwritten. use a new path for a new sample or downloa
 - `artifacts/phase1-docker-tests.json`: test totals and pass/fail status.
 - `docs/validation/phase1_docker.json`: the saved phase 1 docker verification report.
 
-setup changes use numbered database updates called migrations. the current version is `0001`. saved source records can't be edited through the app. future changes add a new migration; restoring a trusted backup is the rollback option for this first version.
+setup changes use numbered database updates called migrations. the current version is `0004`. saved source and posted financial records can't be edited through the app. future changes add a new migration; restoring a trusted backup is the rollback option for retained history.
+
+## phase 1.5 dashboard
+
+`docker compose up --build --wait web` starts the app, file-import worker, and dashboard. open `http://127.0.0.1:8080`. the existing api remains on port 8000.
+
+for frontend work outside docker, use node 24: `cd frontend`, `npm ci`, then `npm run dev`. vite forwards api requests to the local fastapi service. start the import worker in another project-root terminal with `uv run python -m traceledger.import_jobs`, using the same database settings and working directory as the api.
+
+`npm run build` checks types and builds the frontend. `npm test` checks exact money formatting, and `npm run format:check` checks formatting. browser checks run with `docker compose --profile browser run --build --rm browser-checks` after starting the web service.
+
+phase 1.5 result files are `artifacts/phase15-backend-tests.xml`, `artifacts/phase15-backend-tests.json`, `artifacts/phase15-browser-tests.xml`, and `artifacts/phase15-browser-tests.json`. screenshots and failure traces are also saved under `artifacts/`. the browser's temporary download directory is inside its container so chromium can finish downloads before copying them onto the windows mount.
+
+## phase 2 financial services
+
+set separate `POSTGRES_PASSWORD` and `ASSURANCE_PASSWORD` values in local `.env`. `docker compose up --build --wait web` starts postgres, migrations/login setup, api, import worker, financial worker, and web. `migrate` should exit `0`; five persistent services should be healthy. run `docker compose run --rm migrate` to rerun the idempotent setup.
+
+for a native developer setup, run `uv run python -m traceledger.bootstrap` for migrations/login configuration and `uv run python -m traceledger.financial_worker` in a separate terminal, alongside the api and existing import worker. all use the same postgres environment. financial services require current migrations.
+
+the old `scripts/check_phase1.py` command now runs all backend phases. use `docker compose --profile test run --build --rm checks`; output is `artifacts/phase2-backend-tests.xml` and `.json`. frontend type/build/money/format checks run in the frontend build. `docker compose --profile browser run --build --rm browser-checks` runs the complete real-browser suite and writes `artifacts/phase2-browser-tests.xml` and `.json`.
+
+with the official source at `data/raw/online_retail_II.xlsx`, reproduce clean-database benchmarks using:
+
+```powershell
+docker compose --profile test run --build --rm `
+  -v "${PWD}/data:/app/data" --entrypoint python checks `
+  scripts/benchmark_phase2.py --million
+```
+
+the script performs one fixture warm-up, three independent fresh-database trials at 10k and 100k lines, and one optional million-line capacity trial. it drops only the uniquely named databases it creates and saves measured output in `artifacts/phase2-benchmarks.json`. it does not benchmark an existing target as a fresh migration.
+
+open `/systems/target` for manual operations, `/systems/subledger` for receivables, `/systems/general-ledger` for journals/accounts, `/systems/migration` for runs, `/systems/integration` for events, and `/systems/lineage` for cross-system references. [database access](DATABASE_ACCESS.md) gives exact psql/dbeaver/pgadmin settings and independent sql examples. [validation](PHASE_2_VALIDATION.md) lists verified results and limits.

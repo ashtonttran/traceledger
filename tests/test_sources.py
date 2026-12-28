@@ -70,7 +70,7 @@ def test_liveness_does_not_require_database():
     with TestClient(app) as client:
         response = client.get("/health/live")
         assert response.status_code == 200
-        assert response.json() == {"status": "alive", "phase": 1}
+        assert response.json() == {"status": "alive", "phase": 2}
 
 
 def test_unavailable_readiness_does_not_leak_configuration(monkeypatch):

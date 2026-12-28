@@ -74,3 +74,13 @@ the summary has its own sha-256 fingerprint. identical file contents and import 
 `PUBLIC` is a declaration made by the caller. the download task fetches only from the official uci link, and a known file fingerprint can be required. a label alone doesn't verify an arbitrary file's source. generated samples can't be imported with a public label.
 
 keep trusted fingerprints alongside the original files. someone who controls both the files and saved fingerprints could change both. later simulated business records and deliberately introduced test faults will be stored separately from these source rows.
+
+## dashboard imports
+
+the phase 1.5 dashboard accepts an `.xlsx` upload and an explicit public/synthetic declaration. files are streamed with an 80 mib limit and checked for a valid unencrypted workbook, at most 2,000 archive entries, and at most 1 gib of expanded contents. the same original-row selection and source rules still apply.
+
+storage paths use server-generated names. the original filename is passed separately to the importer. progress, attempts, failures, and the snapshot link are stored in `dataset_import`. running counts are provisional until the source transaction finishes. failed source imports don't publish partial datasets.
+
+inspection shows the original type beside each value. numeric values are sent as text to preserve their digits in the browser; original stored values and fingerprints stay unchanged. the dashboard doesn't modify quarantine rows or invent a missing sale.
+
+manifest downloads contain the exact canonical json bytes used for their stored fingerprint. a mismatch blocks download with an error. a matching manifest confirms that saved summary, not the authenticity of the caller's source declaration.

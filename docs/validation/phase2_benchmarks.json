@@ -1,0 +1,1363 @@
+{
+  "environment": {
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "python": "3.12.10",
+    "logical_cpus": 20,
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900H",
+    "memory_kib": "MemTotal:        7960424 kB",
+    "method": "one fixture warm-up; three fresh database trials per required size; optional million-line capacity trial; ingestion and migration timed separately; no existing target effects reused"
+  },
+  "trials": [
+    {
+      "size": 10,
+      "origin": "SYNTHETIC",
+      "snapshot_id": "592b25e7cd3e4d013103e90f2e9bd57c60a88ce3038c4290ebe6a32bd3e43240",
+      "file_sha256": "de97943f91b6f6ab9aeb0ad5e4a2d92ec899b41dd66b88f8e74d9fd48b264264",
+      "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 0.04738883599929977,
+      "migration_seconds": 0.18252418500014755,
+      "load_seconds": 0.11028296500080614,
+      "event_processing_seconds": 0.05957793499874242,
+      "reconciliation_seconds": 0.01266328500059899,
+      "source_lines_per_second": "54.78726011017069403581089440",
+      "metrics": {
+        "staged_lines": 10,
+        "eligible_lines": 5,
+        "migrated_lines": 5,
+        "expected_amount": "10004.78",
+        "mismatched_lines": 0,
+        "target_amount": "10004.78",
+        "target_documents": 4,
+        "ar_entries": 4,
+        "invoice_postings": 4,
+        "invoice_posted_amount": "10004.78",
+        "invoice_journals": 4,
+        "gl_journals": 4,
+        "events": 12,
+        "processed_events": 12,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "10004.78",
+        "gl_ar_balance": "10004.78",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 5,
+        "source_lines": 10,
+        "accepted_lines": 5,
+        "quarantined_lines": 5,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 10,
+          "started_at": "2026-12-28 08:19:38.252750+00:00",
+          "finished_at": "2026-12-28 08:19:38.258943+00:00",
+          "duration_ms": "5.821680000735796",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.262639+00:00",
+          "finished_at": "2026-12-28 08:19:38.275079+00:00",
+          "duration_ms": "12.030693000269821",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.278786+00:00",
+          "finished_at": "2026-12-28 08:19:38.295385+00:00",
+          "duration_ms": "16.1334580006951",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.299508+00:00",
+          "finished_at": "2026-12-28 08:19:38.311323+00:00",
+          "duration_ms": "11.46121899910213",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.315035+00:00",
+          "finished_at": "2026-12-28 08:19:38.330427+00:00",
+          "duration_ms": "15.20425299895578",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 10,
+          "output_count": 4,
+          "started_at": "2026-12-28 08:19:38.333966+00:00",
+          "finished_at": "2026-12-28 08:19:38.413185+00:00",
+          "duration_ms": "79.219000",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 5,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.413185+00:00",
+          "finished_at": "2026-12-28 08:19:38.417285+00:00",
+          "duration_ms": "4.1042210013984",
+          "error_message": null
+        },
+        {
+          "run_id": "9cc6fc44-99b1-40cb-919e-12610ce65b29",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 5,
+          "output_count": 5,
+          "started_at": "2026-12-28 08:19:38.417285+00:00",
+          "finished_at": "2026-12-28 08:19:38.418880+00:00",
+          "duration_ms": "1.59035400065477",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 10000,
+      "origin": "PUBLIC",
+      "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 2.1941011670005537,
+      "migration_seconds": 4.016316131999702,
+      "load_seconds": 1.3253226110009564,
+      "event_processing_seconds": 2.635694134000005,
+      "reconciliation_seconds": 0.055299386998740374,
+      "source_lines_per_second": "2489.843844792430292054945276",
+      "metrics": {
+        "staged_lines": 10000,
+        "eligible_lines": 9764,
+        "migrated_lines": 9764,
+        "expected_amount": "200480.46",
+        "mismatched_lines": 0,
+        "target_amount": "200480.46",
+        "target_documents": 362,
+        "ar_entries": 362,
+        "invoice_postings": 362,
+        "invoice_posted_amount": "200480.46",
+        "invoice_journals": 362,
+        "gl_journals": 362,
+        "events": 1086,
+        "processed_events": 1086,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "200480.46",
+        "gl_ar_balance": "200480.46",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 9764,
+        "source_lines": 10000,
+        "accepted_lines": 9764,
+        "quarantined_lines": 236,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 10000,
+          "started_at": "2026-12-28 08:19:40.962957+00:00",
+          "finished_at": "2026-12-28 08:19:40.970323+00:00",
+          "duration_ms": "7.073415001286776",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9797,
+          "started_at": "2026-12-28 08:19:40.973919+00:00",
+          "finished_at": "2026-12-28 08:19:41.268179+00:00",
+          "duration_ms": "294.00988000088546",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:41.271999+00:00",
+          "finished_at": "2026-12-28 08:19:41.299176+00:00",
+          "duration_ms": "26.86770400032401",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:41.302929+00:00",
+          "finished_at": "2026-12-28 08:19:41.367581+00:00",
+          "duration_ms": "64.34343999899284",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:41.371202+00:00",
+          "finished_at": "2026-12-28 08:19:42.236044+00:00",
+          "duration_ms": "864.368671000193",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 362,
+          "started_at": "2026-12-28 08:19:42.240346+00:00",
+          "finished_at": "2026-12-28 08:19:44.921621+00:00",
+          "duration_ms": "2681.275000",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:44.921621+00:00",
+          "finished_at": "2026-12-28 08:19:44.960308+00:00",
+          "duration_ms": "38.69529199982935",
+          "error_message": null
+        },
+        {
+          "run_id": "8f3fc2cd-b552-4e71-ba07-1598348a37a8",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:44.960308+00:00",
+          "finished_at": "2026-12-28 08:19:44.962394+00:00",
+          "duration_ms": "2.078950001305202",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 10000,
+      "origin": "PUBLIC",
+      "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 2.2428518289998465,
+      "migration_seconds": 4.267453009999372,
+      "load_seconds": 1.3166234969994548,
+      "event_processing_seconds": 2.8949925460001396,
+      "reconciliation_seconds": 0.05583696699977736,
+      "source_lines_per_second": "2343.318128300016501830109762",
+      "metrics": {
+        "staged_lines": 10000,
+        "eligible_lines": 9764,
+        "migrated_lines": 9764,
+        "expected_amount": "200480.46",
+        "mismatched_lines": 0,
+        "target_amount": "200480.46",
+        "target_documents": 362,
+        "ar_entries": 362,
+        "invoice_postings": 362,
+        "invoice_posted_amount": "200480.46",
+        "invoice_journals": 362,
+        "gl_journals": 362,
+        "events": 1086,
+        "processed_events": 1086,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "200480.46",
+        "gl_ar_balance": "200480.46",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 9764,
+        "source_lines": 10000,
+        "accepted_lines": 9764,
+        "quarantined_lines": 236,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 10000,
+          "started_at": "2026-12-28 08:19:47.644246+00:00",
+          "finished_at": "2026-12-28 08:19:47.649830+00:00",
+          "duration_ms": "5.38519399924553",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9797,
+          "started_at": "2026-12-28 08:19:47.653372+00:00",
+          "finished_at": "2026-12-28 08:19:47.947779+00:00",
+          "duration_ms": "293.9341890014475",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:47.951348+00:00",
+          "finished_at": "2026-12-28 08:19:47.978747+00:00",
+          "duration_ms": "27.091760000985232",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:47.982046+00:00",
+          "finished_at": "2026-12-28 08:19:48.046726+00:00",
+          "duration_ms": "64.33955500142474",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:48.050008+00:00",
+          "finished_at": "2026-12-28 08:19:48.918954+00:00",
+          "duration_ms": "868.5170480002853",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 362,
+          "started_at": "2026-12-28 08:19:48.922487+00:00",
+          "finished_at": "2026-12-28 08:19:51.854890+00:00",
+          "duration_ms": "2932.403000",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:51.854890+00:00",
+          "finished_at": "2026-12-28 08:19:51.893358+00:00",
+          "duration_ms": "38.47465299986652",
+          "error_message": null
+        },
+        {
+          "run_id": "aa229827-fe9f-4fd8-8278-4ac4430e75c1",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:51.893358+00:00",
+          "finished_at": "2026-12-28 08:19:51.895713+00:00",
+          "duration_ms": "2.348805999645265",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 10000,
+      "origin": "PUBLIC",
+      "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 2.29373603500062,
+      "migration_seconds": 3.832351371000186,
+      "load_seconds": 1.335317921000751,
+      "event_processing_seconds": 2.4388976079990243,
+      "reconciliation_seconds": 0.058135842000410776,
+      "source_lines_per_second": "2609.364077540246676478762133",
+      "metrics": {
+        "staged_lines": 10000,
+        "eligible_lines": 9764,
+        "migrated_lines": 9764,
+        "expected_amount": "200480.46",
+        "mismatched_lines": 0,
+        "target_amount": "200480.46",
+        "target_documents": 362,
+        "ar_entries": 362,
+        "invoice_postings": 362,
+        "invoice_posted_amount": "200480.46",
+        "invoice_journals": 362,
+        "gl_journals": 362,
+        "events": 1086,
+        "processed_events": 1086,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "200480.46",
+        "gl_ar_balance": "200480.46",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 9764,
+        "source_lines": 10000,
+        "accepted_lines": 9764,
+        "quarantined_lines": 236,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 10000,
+          "started_at": "2026-12-28 08:19:54.641837+00:00",
+          "finished_at": "2026-12-28 08:19:54.647806+00:00",
+          "duration_ms": "5.596390001301188",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9797,
+          "started_at": "2026-12-28 08:19:54.651615+00:00",
+          "finished_at": "2026-12-28 08:19:54.956215+00:00",
+          "duration_ms": "304.17646800015063",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:54.960069+00:00",
+          "finished_at": "2026-12-28 08:19:54.987950+00:00",
+          "duration_ms": "27.58986800108687",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:54.991678+00:00",
+          "finished_at": "2026-12-28 08:19:55.057036+00:00",
+          "duration_ms": "64.89395700009482",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:55.061075+00:00",
+          "finished_at": "2026-12-28 08:19:55.927381+00:00",
+          "duration_ms": "865.9273990015208",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 10000,
+          "output_count": 362,
+          "started_at": "2026-12-28 08:19:55.931294+00:00",
+          "finished_at": "2026-12-28 08:19:58.413468+00:00",
+          "duration_ms": "2482.174000",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:58.413468+00:00",
+          "finished_at": "2026-12-28 08:19:58.454606+00:00",
+          "duration_ms": "41.1447650003538",
+          "error_message": null
+        },
+        {
+          "run_id": "3d73fbf5-ab03-4d16-87ee-84c522642a3e",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 9764,
+          "output_count": 9764,
+          "started_at": "2026-12-28 08:19:58.454606+00:00",
+          "finished_at": "2026-12-28 08:19:58.457010+00:00",
+          "duration_ms": "2.3986409996723523",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 100000,
+      "origin": "PUBLIC",
+      "snapshot_id": "7342773ffef7f223fc461024b348fbdb1f728e509e75ad1b2a1cab8c4b0b49a8",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 14.261702983998475,
+      "migration_seconds": 38.02136630300083,
+      "load_seconds": 9.611598639001386,
+      "event_processing_seconds": 26.891168320998986,
+      "reconciliation_seconds": 1.51859934300046,
+      "source_lines_per_second": "2630.100117998850469056013633",
+      "metrics": {
+        "staged_lines": 100000,
+        "eligible_lines": 95848,
+        "migrated_lines": 95848,
+        "expected_amount": "1885834.21",
+        "mismatched_lines": 0,
+        "target_amount": "1885834.21",
+        "target_documents": 3714,
+        "ar_entries": 3714,
+        "invoice_postings": 3714,
+        "invoice_posted_amount": "1885834.21",
+        "invoice_journals": 3714,
+        "gl_journals": 3714,
+        "events": 11142,
+        "processed_events": 11142,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "1885834.21",
+        "gl_ar_balance": "1885834.21",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 95848,
+        "source_lines": 100000,
+        "accepted_lines": 95848,
+        "quarantined_lines": 4152,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 100000,
+          "started_at": "2026-12-28 08:20:13.169743+00:00",
+          "finished_at": "2026-12-28 08:20:13.175366+00:00",
+          "duration_ms": "5.310373000611435",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 96948,
+          "started_at": "2026-12-28 08:20:13.178915+00:00",
+          "finished_at": "2026-12-28 08:20:15.536511+00:00",
+          "duration_ms": "2357.0211980004387",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:20:15.540445+00:00",
+          "finished_at": "2026-12-28 08:20:15.730462+00:00",
+          "duration_ms": "189.83635400036292",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:20:15.734379+00:00",
+          "finished_at": "2026-12-28 08:20:16.001129+00:00",
+          "duration_ms": "266.40348699947936",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:20:16.004668+00:00",
+          "finished_at": "2026-12-28 08:20:22.635966+00:00",
+          "duration_ms": "6630.981759999486",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 3714,
+          "started_at": "2026-12-28 08:20:22.639718+00:00",
+          "finished_at": "2026-12-28 08:20:50.596672+00:00",
+          "duration_ms": "27956.954000",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:20:50.596672+00:00",
+          "finished_at": "2026-12-28 08:20:51.166163+00:00",
+          "duration_ms": "569.4999610004743",
+          "error_message": null
+        },
+        {
+          "run_id": "1fe81bfd-142c-4063-ae72-60abb523e000",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:20:51.166163+00:00",
+          "finished_at": "2026-12-28 08:20:51.170529+00:00",
+          "duration_ms": "4.360212000392494",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 100000,
+      "origin": "PUBLIC",
+      "snapshot_id": "7342773ffef7f223fc461024b348fbdb1f728e509e75ad1b2a1cab8c4b0b49a8",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 14.683799405000173,
+      "migration_seconds": 38.70073455099919,
+      "load_seconds": 9.386262354999417,
+      "event_processing_seconds": 27.815421479999713,
+      "reconciliation_seconds": 1.4990507160000561,
+      "source_lines_per_second": "2583.930283499442330353137760",
+      "metrics": {
+        "staged_lines": 100000,
+        "eligible_lines": 95848,
+        "migrated_lines": 95848,
+        "expected_amount": "1885834.21",
+        "mismatched_lines": 0,
+        "target_amount": "1885834.21",
+        "target_documents": 3714,
+        "ar_entries": 3714,
+        "invoice_postings": 3714,
+        "invoice_posted_amount": "1885834.21",
+        "invoice_journals": 3714,
+        "gl_journals": 3714,
+        "events": 11142,
+        "processed_events": 11142,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "1885834.21",
+        "gl_ar_balance": "1885834.21",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 95848,
+        "source_lines": 100000,
+        "accepted_lines": 95848,
+        "quarantined_lines": 4152,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 100000,
+          "started_at": "2026-12-28 08:21:07.091799+00:00",
+          "finished_at": "2026-12-28 08:21:07.099609+00:00",
+          "duration_ms": "7.553530000222963",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 96948,
+          "started_at": "2026-12-28 08:21:07.103656+00:00",
+          "finished_at": "2026-12-28 08:21:09.638765+00:00",
+          "duration_ms": "2534.8956620000536",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:21:09.642502+00:00",
+          "finished_at": "2026-12-28 08:21:09.847710+00:00",
+          "duration_ms": "204.86125599927618",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:21:09.851190+00:00",
+          "finished_at": "2026-12-28 08:21:10.152183+00:00",
+          "duration_ms": "300.5704469996999",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:21:10.156089+00:00",
+          "finished_at": "2026-12-28 08:21:16.332445+00:00",
+          "duration_ms": "6176.020108001467",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 3714,
+          "started_at": "2026-12-28 08:21:16.336070+00:00",
+          "finished_at": "2026-12-28 08:21:45.218940+00:00",
+          "duration_ms": "28882.870000",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:21:45.218940+00:00",
+          "finished_at": "2026-12-28 08:21:45.765414+00:00",
+          "duration_ms": "546.4820850011165",
+          "error_message": null
+        },
+        {
+          "run_id": "db70ef71-9e95-4c4f-9451-09ced06a8c64",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:21:45.765414+00:00",
+          "finished_at": "2026-12-28 08:21:45.768979+00:00",
+          "duration_ms": "3.557652000381495",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 100000,
+      "origin": "PUBLIC",
+      "snapshot_id": "7342773ffef7f223fc461024b348fbdb1f728e509e75ad1b2a1cab8c4b0b49a8",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 14.02641415799917,
+      "migration_seconds": 38.16202235899982,
+      "load_seconds": 9.435800965999078,
+      "event_processing_seconds": 27.25123294400146,
+      "reconciliation_seconds": 1.4749884489992837,
+      "source_lines_per_second": "2620.406200155606163039616074",
+      "metrics": {
+        "staged_lines": 100000,
+        "eligible_lines": 95848,
+        "migrated_lines": 95848,
+        "expected_amount": "1885834.21",
+        "mismatched_lines": 0,
+        "target_amount": "1885834.21",
+        "target_documents": 3714,
+        "ar_entries": 3714,
+        "invoice_postings": 3714,
+        "invoice_posted_amount": "1885834.21",
+        "invoice_journals": 3714,
+        "gl_journals": 3714,
+        "events": 11142,
+        "processed_events": 11142,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "1885834.21",
+        "gl_ar_balance": "1885834.21",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 95848,
+        "source_lines": 100000,
+        "accepted_lines": 95848,
+        "quarantined_lines": 4152,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 100000,
+          "started_at": "2026-12-28 08:22:00.951806+00:00",
+          "finished_at": "2026-12-28 08:22:00.958192+00:00",
+          "duration_ms": "6.078627000533743",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 96948,
+          "started_at": "2026-12-28 08:22:00.961751+00:00",
+          "finished_at": "2026-12-28 08:22:03.221374+00:00",
+          "duration_ms": "2259.145914000328",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:22:03.225357+00:00",
+          "finished_at": "2026-12-28 08:22:03.437398+00:00",
+          "duration_ms": "211.47577999909117",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:22:03.441495+00:00",
+          "finished_at": "2026-12-28 08:22:03.728145+00:00",
+          "duration_ms": "286.39883200048644",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:22:03.731971+00:00",
+          "finished_at": "2026-12-28 08:22:10.245014+00:00",
+          "duration_ms": "6512.71646799978",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 100000,
+          "output_count": 3714,
+          "started_at": "2026-12-28 08:22:10.248940+00:00",
+          "finished_at": "2026-12-28 08:22:38.560310+00:00",
+          "duration_ms": "28311.370000",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:22:38.560310+00:00",
+          "finished_at": "2026-12-28 08:22:39.084302+00:00",
+          "duration_ms": "524.0017950000038",
+          "error_message": null
+        },
+        {
+          "run_id": "4ef4e9ce-2e90-417d-8ecb-269791842336",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 95848,
+          "output_count": 95848,
+          "started_at": "2026-12-28 08:22:39.084302+00:00",
+          "finished_at": "2026-12-28 08:22:39.087865+00:00",
+          "duration_ms": "3.556067000317853",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    },
+    {
+      "size": 1000000,
+      "origin": "PUBLIC",
+      "snapshot_id": "d338d0008c86de7772dc8c2ba651759c1cbcb58aa67a9bdc2cac8ac2822d063c",
+      "file_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+      "status": "SUCCEEDED",
+      "ingestion_seconds": 167.60545853300027,
+      "migration_seconds": 493.30463100499946,
+      "load_seconds": 160.400693313999,
+      "event_processing_seconds": 323.6754419860008,
+      "reconciliation_seconds": 9.22849570499966,
+      "source_lines_per_second": "2027.144967122486571229188021",
+      "metrics": {
+        "staged_lines": 1000000,
+        "eligible_lines": 966433,
+        "migrated_lines": 966433,
+        "expected_amount": "19414490.14",
+        "mismatched_lines": 0,
+        "target_amount": "19414490.14",
+        "target_documents": 37761,
+        "ar_entries": 37761,
+        "invoice_postings": 37761,
+        "invoice_posted_amount": "19414490.14",
+        "invoice_journals": 37761,
+        "gl_journals": 37761,
+        "events": 113283,
+        "processed_events": 113283,
+        "failed_events": 0,
+        "pending_events": 0,
+        "ar_balance": "19414490.14",
+        "gl_ar_balance": "19414490.14",
+        "duplicate_effects": 0,
+        "journal_variance": "0.00",
+        "traceable_lines": 966433,
+        "source_lines": 1000000,
+        "accepted_lines": 966433,
+        "quarantined_lines": 33567,
+        "excluded_lines": 0,
+        "financial_variance": "0.00",
+        "ar_gl_variance": "0.00",
+        "population_balances": true,
+        "passed": true
+      },
+      "stages": [
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "extract",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 1000000,
+          "started_at": "2026-12-28 08:25:27.934885+00:00",
+          "finished_at": "2026-12-28 08:25:27.941136+00:00",
+          "duration_ms": "5.960872000287054",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "stage",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 975335,
+          "started_at": "2026-12-28 08:25:27.944900+00:00",
+          "finished_at": "2026-12-28 08:25:55.250916+00:00",
+          "duration_ms": "27305.554840000696",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "validate",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 966433,
+          "started_at": "2026-12-28 08:25:55.254607+00:00",
+          "finished_at": "2026-12-28 08:25:59.054950+00:00",
+          "duration_ms": "3799.708062000718",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "transform",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 966433,
+          "started_at": "2026-12-28 08:25:59.061306+00:00",
+          "finished_at": "2026-12-28 08:26:01.207980+00:00",
+          "duration_ms": "2146.282921999955",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "load",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 966433,
+          "started_at": "2026-12-28 08:26:01.211896+00:00",
+          "finished_at": "2026-12-28 08:28:03.396952+00:00",
+          "duration_ms": "122175.96370300089",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "integrate",
+          "status": "SUCCEEDED",
+          "input_count": 1000000,
+          "output_count": 37761,
+          "started_at": "2026-12-28 08:28:03.402955+00:00",
+          "finished_at": "2026-12-28 08:33:32.023168+00:00",
+          "duration_ms": "328620.213000",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "reconcile",
+          "status": "SUCCEEDED",
+          "input_count": 966433,
+          "output_count": 966433,
+          "started_at": "2026-12-28 08:33:32.023168+00:00",
+          "finished_at": "2026-12-28 08:33:41.202345+00:00",
+          "duration_ms": "9179.262327001197",
+          "error_message": null
+        },
+        {
+          "run_id": "85eae0ab-680a-44c8-b97e-5facbb246f90",
+          "name": "report",
+          "status": "SUCCEEDED",
+          "input_count": 966433,
+          "output_count": 966433,
+          "started_at": "2026-12-28 08:33:41.202345+00:00",
+          "finished_at": "2026-12-28 08:33:41.221924+00:00",
+          "duration_ms": "19.55597500091244",
+          "error_message": null
+        }
+      ],
+      "database_configuration": [
+        {
+          "name": "fsync",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "max_connections",
+          "setting": "100",
+          "unit": null
+        },
+        {
+          "name": "server_version",
+          "setting": "17.12 (Debian 17.12-1.pgdg12+1)",
+          "unit": null
+        },
+        {
+          "name": "shared_buffers",
+          "setting": "16384",
+          "unit": "8kB"
+        },
+        {
+          "name": "synchronous_commit",
+          "setting": "on",
+          "unit": null
+        },
+        {
+          "name": "work_mem",
+          "setting": "4096",
+          "unit": "kB"
+        }
+      ]
+    }
+  ],
+  "duration_seconds": 848.7402949819989,
+  "passed": true,
+  "host_environment": {
+    "checked_at_utc": "2026-12-28T08:37:21.3866750Z",
+    "windows": "Microsoft Windows 11 Home",
+    "windows_version": "10.0.26300",
+    "physical_memory_kib": 16437020,
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900H",
+    "physical_cores": 14,
+    "logical_cpus": 20,
+    "docker_engine": "29.10.2",
+    "docker_operating_system": "Docker Desktop",
+    "docker_memory_bytes": 8151474176,
+    "compose_version": "5.8.1"
+  }
+}

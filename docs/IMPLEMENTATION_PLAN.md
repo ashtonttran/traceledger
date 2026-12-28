@@ -47,36 +47,69 @@ the [full project requirements](../TraceLedger_Project_Specification.md) remain 
 
 **finish point:** all nine requirements pass, setup works in docker, limits are recorded, and the owner can review the results. [verified phase 1 results](PROGRESS.md).
 
-## phase 2: practice sales and accounting workflows
+## phase 1.5: a working source-data dashboard
 
-**needs:** approved phase 1 and its locked source batches.
+**needs:** the completed phase 1 data foundation. this is the dashboard extension requested before phase 2, not the start of the sales/accounting simulator.
 
 **deliverables:**
 
-- versioned rules for moving eligible sales lines from an old practice system to a new one. expected results are calculated independently of the new system's output.
-- records for customers, orders, deliveries, invoices, credits, accounting periods, and account mappings. each record belongs to a specific company and run.
-- a saved migration checkpoint and repeat-run keys, so running a transfer twice doesn't post money twice. reconstructed orders are labeled `SIMULATED`.
-- a background worker using the database for queued jobs, progress, cancellation, time limits, safe retries, and recovery after restart.
-- stored events with links showing what caused each step. events that can't be processed get clear reasons and a separate failed queue.
-- practice accounting entries for invoices, receipts, partial payments, credits, reversals, overpayments, and unapplied cash. posted history is kept.
-- rules for closed periods, approvals, who can approve, and which steps must happen first.
-- a repeatable generator for missing workflow fields, with a saved seed and version. supported returns need explicit links to their original records.
-- a basic react/typescript sandbox for creating, approving, fulfilling, invoicing, receiving payment, and crediting test orders. the server enforces permissions.
+- a react/typescript app with original navigation, reusable components, responsive layouts, loading states, empty states, and recoverable errors.
+- fastapi endpoints for saved datasets, source rows, validation results, quarantined records, and provenance. searches and pagination run against postgresql.
+- workbook upload and persistent import jobs, with actual row progress and errors. a separate file-import worker can recover expired jobs without duplicating the saved snapshot.
+- live health information from the app, database, schema, and worker heartbeat.
+- exact money values carried as strings to the frontend; source fingerprints and downloadable canonical manifests.
+- automated database/api and real-browser integration tests, including mobile layout and accessibility checks.
 
-**acceptance criteria:**
+| reference | done when | verification |
+|---|---|---|
+| `REQ-O2C-010` | health reflects real app/database/worker state | health api tests and browser connection checks |
+| `REQ-O2C-011` | uploads, progress, failures, and safe recovery are saved | queue/lease/rollback tests and browser upload flows |
+| `REQ-O2C-012` | rows can be searched, filtered, and paginated | bounded api filters, literal search tests, and browser table checks |
+| `REQ-O2C-013` | validation summaries come from saved records | independent sample totals and overlapping-reason checks |
+| `REQ-O2C-014` | a review row shows its original values and reasons | scoped row api tests and browser review inspection |
+| `REQ-O2C-015` | source details and fingerprints remain traceable | manifest download/hash tests and provenance browser checks |
+| `REQ-O2C-016` | the dashboard works on desktop/mobile and handles errors | type/build checks, exact-money tests, browser navigation/loading/retry/empty/accessibility checks |
 
-- eligible source counts, keys, and amounts survive the transfer.
-- accounting entries balance and match independently calculated examples.
-- partial payments leave the correct amount owed. excess cash follows an explicit later-allocation path.
-- repeat transfers and repeated events don't create extra financial entries.
-- invalid step order, self-approval where controlled, and closed-period posting are rejected.
-- a stopped worker can recover without losing or doubling work.
+**finish point:** verified app/backend/database integration, reproducible docker startup, recorded results and limits, and no phase 2 business implementation.
 
-**automated tests:** amount/state/rule tests; checks that accounting stays balanced; real database transfer/event/retry tests; permission and company-access denial tests; playwright browser flows with separate database checks. establish behavior for `BIZ-01..07`, `CTL-01..04`, and `ERR-01..05`.
+## phase 2: practice sales and accounting workflows
 
-**finish point:** a repeatable practice workflow works from source through accounting. the accounting rules and limits are documented. stop for review.
+**needs:** verified phase 1/1.5 source imports, immutable snapshots, postgres connectivity, and the existing dashboard. the owner's detailed phase 2 scope defines this delivery. no phase 3 test orchestration is included.
+
+| step | independent deliverable | depends on | acceptance check | automated coverage |
+|---|---|---|---|---|
+| 2a | reproducible financial schemas and read-only legacy views | phase 1 source tables | migrations upgrade an empty and existing database; grouped invoices retain all source rows | baseline regression, migration tests, legacy api checks |
+| 2b | target customers, products, orders, fulfillment, billing, receipts, allocations, credits | 2a | backend rejects invalid transitions and changes to issued documents; exact line totals | `ERP-001..007`, concurrency, cancellation, and immutable-line checks |
+| 2c | independent ar, double-entry gl, chart/mappings, periods, aging, reversals | 2a/2b | documented 500/200/50 example leaves exactly 250 owed; closed periods and unknown accounts fail explicitly | `AR-001..008`, `GL-001..009`, aging and period-filter checks |
+| 2d | background eight-stage migration and durable event integration | 2a–2c | all source rows accounted for; safe rerun/restart; zero unexplained count/amount/posting variance | `MIG-001..007`, `INT-001..008`, committed-load recovery and retry-limit cases |
+| 2e | six working financial system pages plus basic lineage | backend apis from 2b–2d | real database search, pagination, filters, drilldowns, failures, exports, and operations | playwright order/payment/credit flow, migration rerun, accessibility/mobile/error coverage |
+| 2f | independent sql access, actual benchmarks, and updated documentation | all earlier steps | reader cannot write; 39 mandatory integrity cases pass with no skips; controlled/10k/100k benchmarks recorded; attempt 1m | actual reader-login denial checks; clean-database benchmark script; backend and browser gates |
+
+requirement references for this phase:
+
+| reference | scope |
+|---|---|
+| `REQ-O2C-020` | separate schemas, reproducible migrations, and preserved earlier phases |
+| `REQ-O2C-021` | grouped read-only legacy records and provenance |
+| `REQ-O2C-022` | exact-money target order-to-cash workflows and state controls |
+| `REQ-O2C-023` | versioned chart/account mappings and accounting periods |
+| `REQ-O2C-024` | independent ar, allocation limits, balances, and aging |
+| `REQ-O2C-025` | balanced immutable gl and compensating reversals |
+| `REQ-O2C-026` | reproducible staged migration, quarantine, and reconciliation |
+| `REQ-O2C-027` | durable outbox, retries, dead letters, restart recovery, and replay safety |
+| `REQ-O2C-028` | source-to-target/event/ar/gl lineage and cross-system links |
+| `REQ-O2C-029` | functional financial dashboard without mock results |
+| `REQ-O2C-030` | documented, verified read-only sql access |
+| `REQ-O2C-031` | independent expected accounting results and all mandatory integrity cases |
+| `REQ-O2C-032` | measured fixture, 10k, 100k, and attempted 1m benchmarks |
+
+**scope decisions:** historical migration creates invoices directly and never invents real fulfillment/payment history. application tenancy, reviewer/self-approval controls, controlled-credit thresholds, business test execution, and advanced root attribution remain in their later phases. source import jobs retain their existing recovery policy; the financial worker has separate durable state. migration cancellation controls are not added in this assigned phase.
+
+**finish point:** verify every phase 2 acceptance criterion, record failures/pending items honestly, update the required documents, and stop before phase 3. publishing and later work are separate tasks.
 
 ## phase 3: plan tests and keep the results
+
+follow [the assurance boundary design](ASSURANCE_BOUNDARIES.md): introduce reusable adapter and result contracts without importing the simulator's financial services into the core. configured domain packs supply accounting expectations; generic assertions compare observations collected through browser/http/read-only sql adapters. include a minimal non-financial adapter fixture to verify independence when that phase is implemented.
 
 **needs:** approved phase 2, working practice screens, the job worker, and independent expected results.
 

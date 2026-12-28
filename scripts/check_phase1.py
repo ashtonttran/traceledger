@@ -1,4 +1,4 @@
-"""Run the Phase 1 gate against a disposable database on the Compose network.
+"""Run all implemented backend phases against a disposable PostgreSQL database.
 
 Use through `docker compose --profile test run --build --rm checks`.
 Credentials are inherited via libpq variables and never placed in command arguments.
@@ -30,8 +30,8 @@ def main() -> int:
 
     artifacts = Path("artifacts")
     artifacts.mkdir(exist_ok=True)
-    junit = artifacts / "phase1-docker-tests.xml"
-    summary = artifacts / "phase1-docker-tests.json"
+    junit = artifacts / "phase2-backend-tests.xml"
+    summary = artifacts / "phase2-backend-tests.json"
     # Avoid stale evidence from a previous successful run if this run fails early.
     junit.unlink(missing_ok=True)
     summary.unlink(missing_ok=True)
@@ -66,7 +66,7 @@ def main() -> int:
             and not any(counts[key] for key in ("failures", "errors", "skipped"))
         )
         report = {
-            "scope": "Phase 1 Docker automated gate",
+            "scope": "Phase 2 and prior-phase backend automated gate",
             "disposable_database": True,
             "passed": passed,
             "pytest_exit_code": result.returncode,

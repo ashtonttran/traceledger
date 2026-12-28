@@ -1,4 +1,4 @@
-name: phase 1 checks
+name: financial simulator checks
 on: [push, pull_request, workflow_dispatch]
 jobs:
   foundation:
@@ -30,28 +30,30 @@ jobs:
       - name: check the docker setup and build the app
         env:
           POSTGRES_PASSWORD: ci-disposable-only
+          ASSURANCE_PASSWORD: ci-disposable-reader-only
         run: |
           docker compose config --quiet
           docker compose build api
       - name: start the app and import sample data
         env:
           POSTGRES_PASSWORD: ci-disposable-only
+          ASSURANCE_PASSWORD: ci-disposable-reader-only
         run: |
           export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
           mkdir -p data/raw artifacts
           trap 'docker compose down --volumes' EXIT
-          docker compose up --wait api
+          docker compose up --build --wait web
           curl --fail http://127.0.0.1:8000/health/ready
           docker compose run --rm tools fixture data/raw/SYNTHETIC.xlsx
           docker compose run --rm tools ingest data/raw/SYNTHETIC.xlsx --origin SYNTHETIC --full > /tmp/manifest.json
           python -c "import json; m=json.load(open('/tmp/manifest.json')); assert (m['source_count'],m['accepted_count'],m['quarantined_count']) == (10,5,5)"
           docker compose --profile test run --build --rm checks
+          docker compose --profile browser run --build --rm browser-checks
       - name: save test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase1-docker-tests
+          name: phase2-test-results
           path: |
-            artifacts/phase1-docker-tests.xml
-            artifacts/phase1-docker-tests.json
+            artifacts/phase2-*
           if-no-files-found: ignore

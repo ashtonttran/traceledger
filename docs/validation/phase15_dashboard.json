@@ -1,0 +1,116 @@
+{
+  "reported_date": "2026-12-28",
+  "timezone": "America/Chicago",
+  "observed_at_utc": "2026-12-28T07:28:52.699509+00:00",
+  "scope": "phase 1.5 functional dashboard; no phase 2 or performance claims",
+  "backend_tests": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "36facec09c9ce6f14629a022206fa17352c722571e2f2ebdfbb6db5cbe880dc4",
+    "postgresql_integration_cases": 48,
+    "other_cases": 30,
+    "observed_dependency_deprecation_warnings": 1
+  },
+  "frontend_unit_tests": {
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "f7ab95134e419f92ea71edae456e4658a5fb3befd83e8bc4c6bf95af2ad0491e"
+  },
+  "browser_tests": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "e985f2ad3073fe5c432a32c9ee5cf9a1816dd2465c83ba5591ef01b543d6ee9c",
+    "browser": "chromium",
+    "desktop_viewport": [
+      1440,
+      1000
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "mock_success_data": false,
+    "accessibility": "automated wcag2a/wcag2aa scans on six views and upload dialog; no violations"
+  },
+  "checks": {
+    "typescript": "passed",
+    "production_frontend_build": "passed",
+    "backend_lint_format": "passed",
+    "frontend_format": "passed",
+    "frozen_python_lock": "passed",
+    "empty_database_migration_to_0002": "passed",
+    "existing_database_upgrade": "passed"
+  },
+  "health": {
+    "api": "online",
+    "database": "online",
+    "schema_revision": "0002",
+    "expected_schema_revision": "0002",
+    "worker": "online",
+    "worker_last_seen": "2026-12-28T07:28:51.466235+00:00",
+    "database_latency_ms": 0.99,
+    "checked_at": "2026-12-28T07:28:51.853799+00:00"
+  },
+  "services": {
+    "api": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    },
+    "db": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    },
+    "import-worker": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    },
+    "migrate": {
+      "state": "exited",
+      "health": "",
+      "exit_code": 0
+    },
+    "web": {
+      "state": "running",
+      "health": "healthy",
+      "exit_code": 0
+    }
+  },
+  "database": {
+    "postgresql": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "disposable_databases_remaining": 0
+  },
+  "public_upload_and_restart": {
+    "scope": "phase 1.5 real public upload and durable queue verification",
+    "queued_before_api_restart": true,
+    "queued_after_api_restart": true,
+    "worker_resume": "passed",
+    "upload_bytes": 45622278,
+    "job_id": "61a3963d-252c-4f7d-a80e-c99598d06337",
+    "snapshot_id": "f857ec2a8c5d8d9d789a37f78a015e903f262145e37210b4eed20754d237a99b",
+    "reused_snapshot": true,
+    "source_count": 10000,
+    "accepted_count": 9797,
+    "quarantined_count": 203,
+    "excluded_count": 0,
+    "amount_gbp": "201022.28",
+    "manifest_sha256": "7e9cc2d11ba75b903e41ddb642e51099ed1d942168e350281dc521ce4b39b15f",
+    "manifest_verified": true
+  },
+  "docker_engine": "29.10.2",
+  "docker_compose": "5.8.1",
+  "python": "Python 3.12.10",
+  "screenshots": {
+    "desktop_sha256": "de90dd37b27e4cf7909d3573be04760041001e0c85c55f635621e5e847372ee2",
+    "mobile_sha256": "c5f75c8b73e8acf34b54bc3726d35a30498da3444a8e016aad9dfefb8162e1da"
+  },
+  "github_hosted_ci": "not executed in this task"
+}

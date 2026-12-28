@@ -1,7 +1,7 @@
 name: traceledger
 x-app: &app
   build: .
-  environment:
+  environment: &database-environment
     PGHOST: db
     PGPORT: "5432"
     PGUSER: ${POSTGRES_USER:-traceledger}
@@ -16,6 +16,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-traceledger}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
@@ -23,12 +25,18 @@ services:
       retries: 20
   migrate:
     <<: *app
-    command: ["alembic", "upgrade", "head"]
+    command: ["python", "-m", "traceledger.bootstrap"]
+    environment:
+      <<: *database-environment
+      ASSURANCE_PASSWORD: ${ASSURANCE_PASSWORD:?Set ASSURANCE_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
   api:
     <<: *app
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - ./data:/app/data
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -39,6 +47,83 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  import-worker:
+    <<: *app
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    command: ["python", "-m", "traceledger.import_jobs"]
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from traceledger.db import make_engine; from sqlalchemy import text; import sys;
+          e=make_engine(); c=e.connect();
+          ok=c.execute(text("SELECT EXISTS (SELECT 1 FROM ingestion_worker WHERE last_seen_at > now()-interval '20 seconds')")).scalar_one();
+          c.close(); e.dispose(); sys.exit(0 if ok else 1)
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  financial-worker:
+    <<: *app
+    command: ["python", "-m", "traceledger.financial_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from traceledger.db import make_engine; from sqlalchemy import text; import sys;
+          e=make_engine(); c=e.connect();
+          ok=c.execute(text("SELECT EXISTS(SELECT 1 FROM integration.worker WHERE last_seen_at > now()-interval '120 seconds')")).scalar_one();
+          c.close(); e.dispose(); sys.exit(0 if ok else 1)
+      interval: 10s
+      timeout: 4s
+      retries: 12
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: runtime
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      import-worker:
+        condition: service_healthy
+      financial-worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  browser-checks:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: browser-tests
+    profiles: ["browser"]
+    network_mode: "service:web"
+    environment:
+      E2E_BASE_URL: http://127.0.0.1:8080
+    volumes:
+      - ./artifacts:/workspace/artifacts
+      - ./frontend/e2e:/workspace/e2e:ro
+      - ./frontend/src:/workspace/src:ro
+      - ./frontend/playwright.config.ts:/workspace/playwright.config.ts:ro
+    depends_on:
+      web:
+        condition: service_healthy
   tools:
     <<: *app
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"

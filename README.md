@@ -1,10 +1,26 @@
 # traceledger
 
-TraceLedger automates independent verification of enterprise financial system migrations and integrations, detecting data integrity failures and producing reproducible audit evidence.
+traceledger automates independent verification of enterprise financial system migrations and integrations, detecting data integrity failures and producing reproducible audit evidence.
 
 i built traceledger to make one question easier to answer: **did the right records and amounts reach the right systems?** i can run a business test, compare the screens with the database, investigate a failure, and keep the evidence together.
 
 i use public invoice data and clearly labeled synthetic samples. the erp, accounts receivable, and general ledger are practice systems i test. the assurance workflow is the main project. this is a local development application using public and synthetic data.
+
+## why i built this
+
+during my accounting internship at amazon, i worked on user acceptance testing for financial system integrations. one of the most time-consuming parts of the process was tracing transactions across interconnected systems and investigating discrepancies using sql.
+
+i built traceledger to explore how that workflow could be automated while preserving the independent verification and supporting evidence needed for technology risk assurance.
+
+rather than recreating amazon's internal systems, i developed a simulated financial environment using public and synthetic data.
+
+## what i learned
+
+- **financial data integrity:** balanced accounting entries do not necessarily mean that every transaction was processed correctly. an underlying integration event can contain an incorrect amount even when the subledger and general ledger reconcile.
+- **control effectiveness:** passing tests alone does not demonstrate that a control works. deliberately introducing known discrepancies helped me understand how to evaluate whether a control detects the failures it was designed to identify.
+- **transaction traceability:** preserving source identifiers, integration event references, and financial document relationships makes cross-system investigations more efficient.
+- **audit evidence:** automated testing is more valuable when its results are reproducible, independently verifiable, and supported by documented exceptions.
+- **engineering trade-offs:** i initially focused on building a comprehensive simulation, but learned that narrowing the scope around the actual business problem creates a more useful and understandable product.
 
 ## how it works
 

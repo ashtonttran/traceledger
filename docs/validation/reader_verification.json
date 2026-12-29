@@ -1,0 +1,39 @@
+{
+  "run_id": "7f080399-7933-4738-b4e9-aa0c6e9c57af",
+  "host": "127.0.0.1",
+  "port": 5433,
+  "reader_access": {
+    "login": "traceledger_reader",
+    "schemas_readable": 7,
+    "denied_operations": [
+      "UPDATE",
+      "DELETE",
+      "CREATE"
+    ],
+    "passed": true
+  },
+  "overall_status": "PASS",
+  "evidence_directory": "evidence\\7f080399-7933-4738-b4e9-aa0c6e9c57af_20261228T234620237851Z",
+  "controls": [
+    {
+      "check_id": "ITGC-01",
+      "status": "PASS"
+    },
+    {
+      "check_id": "ITGC-02",
+      "status": "PASS"
+    },
+    {
+      "check_id": "ITGC-03",
+      "status": "PASS"
+    },
+    {
+      "check_id": "ITGC-04",
+      "status": "PASS"
+    }
+  ],
+  "source_rows": 4,
+  "accepted_rows": 2,
+  "quarantined_rows": 2,
+  "target_record_count": 2
+}

@@ -52,4 +52,8 @@ recoverable database errors become `FAILED`, wait two seconds, and retry up to t
 
 `/systems/integration` filters saved events by type/status, shows exact source ids, and exposes history, failures, and retry actions in record details. `/systems/lineage` joins source rows, staging outcomes, target invoices, events, ar entries, and gl journals. receipt allocations are explicit many-to-many links, and journals retain separate lines and reversal references.
 
-business writes remain local and single-workspace, with allowed-host and browser-origin checks. a full application identity/role/tenant model is not implemented here. database assurance access uses a separate read-only login. there are no production connectors, payment processing, test-run orchestration, hidden faults, or automated root-cause claims in phase 2.
+business writes remain local and single-workspace, with allowed-host and browser-origin checks. database assurance access uses a separate read-only login. uat observes the real browser and database, while investigation records captured evidence and suspected failure locations.
+
+## why event evidence matters
+
+in the recorded [fail demonstration](EVIDENCE_REPORTS.md), one processed invoice event was changed by GBP 1.00 after posting. posted ar and gl totals still agreed, but the independent event-to-document comparison returned `ITGC-03 FAIL`. event evidence therefore checks a different relationship from journal balancing alone.

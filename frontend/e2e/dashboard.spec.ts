@@ -17,6 +17,14 @@ test.beforeAll(async ({ request }) => {
   );
   expect(posted.status()).toBe(202);
   const job = await posted.json();
+  const preview = job.preview;
+  expect(
+    (
+      await request.post(`/api/v1/imports/${job.id}/confirm`, {
+        data: { column_mapping: preview.column_mapping, mapping_digest: preview.mapping_digest },
+      })
+    ).status(),
+  ).toBe(202);
   await expect
     .poll(
       async () => {
@@ -36,9 +44,10 @@ test('real upload, saved progress, transactions, review reasons, and provenance'
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/datasets');
   await page.getByRole('button', { name: 'Import dataset', exact: true }).click();
-  await page.getByLabel('Workbook file').setInputFiles(workbook);
+  await page.getByLabel('Dataset file').setInputFiles(workbook);
   await page.getByLabel('Data source', { exact: true }).selectOption('SYNTHETIC');
-  await page.getByRole('button', { name: 'Start import', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview dataset', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm import', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Snapshot saved and locked' })).toBeVisible();
   await expect(
     page.getByText('5 accepted · 5 set aside for review', { exact: true }),
@@ -57,7 +66,7 @@ test('real upload, saved progress, transactions, review reasons, and provenance'
   await expect(page.locator('tbody tr').first()).toContainText('£1.01');
   await page.getByRole('button', { name: 'Inspect source row 1', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Original workbook values', exact: true }),
+    page.getByRole('heading', { name: 'Original source values', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('SYNTHETIC_A · row 2');
   await page.keyboard.press('Escape');
@@ -95,25 +104,26 @@ test('real upload, saved progress, transactions, review reasons, and provenance'
 test('invalid workbook produces an honest upload error', async ({ page }) => {
   await page.goto('/datasets');
   await page.getByRole('button', { name: 'Import dataset', exact: true }).click();
-  await page.getByLabel('Workbook file').setInputFiles({
+  await page.getByLabel('Dataset file').setInputFiles({
     name: 'invalid.xlsx',
     mimeType: 'application/octet-stream',
     buffer: Buffer.from('not a workbook'),
   });
   await page.getByLabel('Data source', { exact: true }).selectOption('SYNTHETIC');
-  await page.getByRole('button', { name: 'Start import', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview dataset', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
     'valid, unencrypted .xlsx',
   );
-  await expect(page.getByRole('button', { name: 'Start import', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preview dataset', exact: true })).toBeEnabled();
 });
 
 test('failed ingestion is persisted and can be inspected again', async ({ page }) => {
   await page.goto('/datasets');
   await page.getByRole('button', { name: 'Import dataset', exact: true }).click();
-  await page.getByLabel('Workbook file').setInputFiles(workbook);
+  await page.getByLabel('Dataset file').setInputFiles(workbook);
   await page.getByLabel('Data source', { exact: true }).selectOption('PUBLIC');
-  await page.getByRole('button', { name: 'Start import', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview dataset', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm import', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
     'cannot be imported as PUBLIC',
   );

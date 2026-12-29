@@ -10,6 +10,9 @@ from traceledger.dashboard import SCHEMA_REVISION, router
 from traceledger.db import make_engine
 from traceledger.finance import BusinessError
 from traceledger.finance_api import router as finance_router
+from traceledger.investigation_api import router as investigation_router
+from traceledger.uat_api import router as uat_router
+from traceledger.uat_models import DefinitionError
 
 
 @asynccontextmanager
@@ -26,6 +29,13 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(finance_router)
+app.include_router(uat_router)
+app.include_router(investigation_router)
+
+
+@app.exception_handler(DefinitionError)
+async def invalid_definition(request: Request, error: DefinitionError):
+    return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 @app.exception_handler(BusinessError)

@@ -5,6 +5,7 @@ import App, { AppBoundary } from './App';
 import './styles.css';
 import './styles-responsive.css';
 import './styles-financial.css';
+import './styles-uat.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

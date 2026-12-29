@@ -1,0 +1,9 @@
+{
+  "scope": "post-cleanup chromium dashboard regression",
+  "tests": 18,
+  "failures": 0,
+  "skipped": 0,
+  "errors": 0,
+  "duration_seconds": "103.661785",
+  "retries": 0
+}

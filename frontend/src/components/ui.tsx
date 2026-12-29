@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { count, human, stageLabel } from '../lib/format';
 import type { ImportJob } from '../lib/types';
@@ -247,14 +247,50 @@ export function Drawer({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const headingId = `drawer-${title.replaceAll(' ', '-').toLowerCase()}`;
+  const headingId = useId();
   useEffect(() => {
     const element = dialog.current;
+    const trigger = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      document.body.style.overflow = previousOverflow;
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
   }, []);
   return (
-    <dialog ref={dialog} className="drawer" aria-labelledby={headingId} onCancel={onClose}>
+    <dialog
+      ref={dialog}
+      className="drawer"
+      aria-labelledby={headingId}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        if ((event.target as HTMLElement).closest('dialog') !== event.currentTarget) return;
+        const items = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'button, a[href], input, select, textarea, summary, [tabindex]',
+          ),
+        ).filter(
+          (item) =>
+            item.tabIndex >= 0 && !item.matches(':disabled') && item.getClientRects().length > 0,
+        );
+        const first = items[0];
+        const last = items.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <header className="drawer-header">
         <div>
           <p className="eyebrow">traceledger workspace</p>

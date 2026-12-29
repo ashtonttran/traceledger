@@ -15,7 +15,7 @@ the application uses its existing local database owner account. assurance checks
 
 the host port is bound to loopback. it is not a public network database. `.env.example` contains placeholders only. set separate `POSTGRES_PASSWORD` and `ASSURANCE_PASSWORD` values in `.env`; never put real passwords in source, screenshots, saved connection strings, or sql examples. the migration service reads the assurance password and configures the login without printing it.
 
-start the application with `docker compose up --build --wait web`. `migrate` applies alembic revisions through `0004` and configures the reader. database records survive normal container restarts; `docker compose down` keeps the volume. deleting volumes removes the database and is not part of normal startup.
+start the application with `docker compose up --build --wait web uat-worker`. `migrate` applies alembic revisions through `0008` and configures the reader. database records survive normal container restarts; `docker compose down` keeps the volume. deleting volumes removes the database and is not part of normal startup.
 
 ## psql
 
@@ -111,3 +111,7 @@ an ar/gl difference while events are pending is timing evidence, not a fabricate
 automated tests use `SET LOCAL ROLE traceledger_assurance` to confirm reads and denied writes. a second check connects as the actual password-authenticated `traceledger_reader` login, reads all seven schemas, disables the session's convenient read-only default, then verifies that update, delete, and create-table operations still fail with postgres permission error `42501`. the default is not the only protection.
 
 the reader has no write, schema ownership, superuser, create-role, or create-database rights. this is separate from the application owner. full application role separation, tenant isolation, and governance remain later-phase work.
+
+## recorded independent verification
+
+i verified the reader login over host tcp on `127.0.0.1:5433`. select access to the seven financial/assurance schemas succeeded; update, delete, and create attempts were denied even after switching off the session default read-only setting. [the saved access result](validation/reader_verification.json) records that check. uat assertions and exported controls use the same separate reader identity. [the report comparison](EVIDENCE_REPORTS.md) explains the actual pass and fail observations.

@@ -6,6 +6,7 @@ import { api, useApi } from '../lib/api';
 import { count } from '../lib/format';
 import type { ImportJob } from '../lib/types';
 import { Badge, Button, Drawer, ErrorState, Icon, JobProgress, Loading } from './ui';
+import { ColumnMapping } from './ColumnMapping';
 
 export function ImportDrawer({
   initialJob,
@@ -68,7 +69,17 @@ export function ImportDrawer({
         <>
           {jobQuery.error && <ErrorState message={jobQuery.error} retry={jobQuery.refresh} />}
           {!job && !jobQuery.error && <Loading label="Loading import progress" />}
-          {job && (
+          {job?.status === 'AWAITING_CONFIRMATION' && (
+            <ColumnMapping
+              key={jobId}
+              id={jobId}
+              confirmed={(saved) => {
+                setSubmitted(saved);
+                jobQuery.refresh();
+              }}
+            />
+          )}
+          {job && job.status !== 'AWAITING_CONFIRMATION' && (
             <>
               <div className="file-summary">
                 <span className="file-icon">
@@ -133,9 +144,7 @@ export function ImportDrawer({
                 <div>
                   <dt>Selection</dt>
                   <dd>
-                    {job.row_limit
-                      ? `First ${count(job.row_limit)} original rows`
-                      : 'Full workbook'}
+                    {job.row_limit ? `First ${count(job.row_limit)} original rows` : 'Full dataset'}
                   </dd>
                 </div>
               </dl>
@@ -145,11 +154,11 @@ export function ImportDrawer({
       ) : (
         <form onSubmit={(event) => void submit(event)} className="import-form">
           <div className="step-label">
-            <span>01</span> Choose a workbook
+            <span>01</span> Choose a dataset
           </div>
           <label className="file-drop">
             <Icon name="upload" size={30} />
-            <strong>{file?.name ?? 'Select an .xlsx workbook'}</strong>
+            <strong>{file?.name ?? 'Select a .csv or .xlsx file'}</strong>
             <span>
               {file
                 ? `${count(file.size)} bytes · ready to upload`
@@ -157,8 +166,8 @@ export function ImportDrawer({
             </span>
             <input
               type="file"
-              aria-label="Workbook file"
-              accept=".xlsx"
+              aria-label="Dataset file"
+              accept=".xlsx,.csv"
               disabled={sending}
               onChange={(event) => setFile(event.target.files?.[0])}
             />
@@ -176,7 +185,7 @@ export function ImportDrawer({
               onChange={(event) => setOrigin(event.target.value)}
             >
               <option value="">Choose a source</option>
-              <option value="PUBLIC">Public · official UCI Online Retail II</option>
+              <option value="PUBLIC">Public · user-declared public data</option>
               <option value="SYNTHETIC">Synthetic · clearly labeled practice data</option>
             </select>
           </label>
@@ -196,7 +205,7 @@ export function ImportDrawer({
               onChange={() => setSelection('full')}
             />
             <span>
-              <strong>Full workbook</strong>
+              <strong>Full dataset</strong>
               <small>All data rows, in sheet and row order.</small>
             </span>
             <Badge>Default</Badge>
@@ -248,11 +257,11 @@ export function ImportDrawer({
             className="full-width"
           >
             <Icon name="upload" />
-            {sending ? 'Uploading workbook…' : 'Start import'}
+            {sending ? 'Preparing preview…' : 'Preview dataset'}
           </Button>
           {sending && (
             <p role="status" className="muted">
-              Sending the file. Row progress begins after the worker starts.
+              Saving the file for preview. Ingestion starts only after confirmation.
             </p>
           )}
         </form>

@@ -1,3 +1,6 @@
 * text=auto
 *.sh text eol=lf
 *.py text eol=lf
+checks/*.sql text eol=lf
+docs/evidence/** -text
+docs/evidence/**/*.csv whitespace=cr-at-eol

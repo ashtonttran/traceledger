@@ -141,14 +141,14 @@ export function Datasets() {
         ) : (
           !datasets.error && (
             <Empty title={q ? 'No matching snapshots' : 'No datasets imported yet'}>
-              Try another search, or import your first workbook.
+              Try another search, or import your first CSV or XLSX dataset.
             </Empty>
           )
         )}
       </Panel>
       <Panel
         title="Import activity"
-        subtitle="Queued, running, completed, and failed imports are saved in the database."
+        subtitle="Uploads waiting for confirmation, queued, running, completed, and failed imports are saved in the database."
         className="spaced-panel"
       >
         {imports.error ? (
@@ -168,7 +168,7 @@ export function Datasets() {
                       <strong>{job.filename}</strong>
                       <small>
                         {dateTime(job.created_at)} ·{' '}
-                        {job.row_limit ? `First ${count(job.row_limit)} rows` : 'Full workbook'}
+                        {job.row_limit ? `First ${count(job.row_limit)} rows` : 'Full dataset'}
                       </small>
                     </div>
                     <Button onClick={() => workspace.openImport(job.id)}>

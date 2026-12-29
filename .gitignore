@@ -8,6 +8,7 @@ __pycache__/
 data/raw/*
 !data/raw/.gitkeep
 data/uploads/
+data/uat-evidence/
 frontend/node_modules/
 frontend/dist/
 frontend/playwright-report/
@@ -19,4 +20,6 @@ build/
 dist/
 .coverage
 htmlcov/
+evidence/
+!docs/evidence/
 AGENTS.md

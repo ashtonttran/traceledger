@@ -1,10 +1,10 @@
 # the practice accounting model
 
-traceledger simulates sales and accounting in gbp. it does not send invoices, move real money, or claim statutory accounting compliance. tax, foreign exchange, stock valuation, and cost of goods sold are outside this phase.
+i use a gbp practice accounting model as the system under test. generated financial activity is simulated; the ledger records and balances are actual database results.
 
 ## original history and simulated information
 
-`public.dataset_snapshot`, `source_row`, `normalized_line`, and `quarantine_record` retain phase 1 records and fingerprints. `legacy` contains read-only views of those records. original workbook cells remain available, including cancellations and invalid values.
+`public.dataset_snapshot`, `source_row`, `normalized_line`, and `quarantine_record` retain original records and fingerprints. `legacy` contains read-only views of those records. original workbook cells remain available, including cancellations and invalid values.
 
 historical invoice lines are grouped by snapshot and invoice number. an eligible invoice has one customer identity and document date, positive rounded amounts, and no rejected source lines. unknown customer ids retain an explicit unknown identity. conflicting relationships and incomplete invoices go to staging review rather than becoming invented orders. legitimate repeated source lines remain separate.
 

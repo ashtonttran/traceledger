@@ -139,7 +139,7 @@ export function Provenance() {
                     <Icon name="file" />
                   </span>
                   <div>
-                    <h3>Original workbook</h3>
+                    <h3>Original source file</h3>
                     <code>{dataset.file_sha256}</code>
                     <p>The exact file is retained in the raw archive.</p>
                   </div>
@@ -158,8 +158,8 @@ export function Provenance() {
             </Panel>
             <div className="provenance-bottom">
               <Panel
-                title="Selected worksheets"
-                subtitle="Physical workbook locations remain attached to every row."
+                title="Selected source groups"
+                subtitle="XLSX sheet rows or CSV logical record numbers remain attached to every row, including quoted multiline CSV records."
               >
                 <div className="table-scroll">
                   <table>
@@ -195,6 +195,34 @@ export function Provenance() {
                 </div>
               </Panel>
             </div>
+            {dataset.manifest.column_mapping && (
+              <Panel
+                title="Saved column mapping"
+                subtitle={`Mapping version ${dataset.manifest.column_mapping_version}. Unmapped source columns remain in the original records.`}
+              >
+                {Object.entries(dataset.manifest.column_mapping).map(([sheet, mapping]) => (
+                  <div className="table-scroll" key={sheet}>
+                    <table>
+                      <caption>Confirmed mappings · {sheet}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Transaction field</th>
+                          <th scope="col">Original column</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(mapping).map(([field, source]) => (
+                          <tr key={field}>
+                            <td>{field}</td>
+                            <td>{source ?? 'Not mapped'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </Panel>
+            )}
           </>
         )}
       </DatasetGate>

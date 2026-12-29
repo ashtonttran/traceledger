@@ -48,7 +48,7 @@ export function RecordDrawer({
               </div>
             </div>
           )}
-          <h3 className="section-title">Original workbook values</h3>
+          <h3 className="section-title">Original source values</h3>
           <dl className="raw-values">
             {Object.entries(row.raw_values).map(([name, cell]) => (
               <div key={name}>

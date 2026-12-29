@@ -41,6 +41,7 @@ test('browser creates an order, invoices it, applies cash and credit, and follow
   });
   await page.getByLabel('Search financial records').fill(order);
   await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Record details', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'fulfill', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Invalid order state transition');
   await page.getByRole('button', { name: 'approve', exact: true }).click();
@@ -116,6 +117,14 @@ test('historical migration and rerun preserve source population, financial effec
     },
   );
   const job = await uploaded.json();
+  const preview = job.preview;
+  expect(
+    (
+      await request.post(`/api/v1/imports/${job.id}/confirm`, {
+        data: { column_mapping: preview.column_mapping, mapping_digest: preview.mapping_digest },
+      })
+    ).status(),
+  ).toBe(202);
   let snapshot = '';
   await expect
     .poll(async () => {
@@ -145,6 +154,7 @@ test('historical migration and rerun preserve source population, financial effec
     expect(report.metrics.duplicate_effects).toBe(0);
     expect(report.metrics.financial_variance).toBe('0.00');
     expect(report.stages).toHaveLength(8);
+    if (n === 0) await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   }
   const review = page
     .locator('section')

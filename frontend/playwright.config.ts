@@ -7,11 +7,11 @@ export default defineConfig({
   retries: 0,
   timeout: 45000,
   expect: { timeout: 15000 },
-  outputDir: 'artifacts/phase2-browser-output',
+  outputDir: 'artifacts/phase4-browser-output',
   reporter: [
     ['list'],
-    ['json', { outputFile: 'artifacts/phase2-browser-tests.json' }],
-    ['junit', { outputFile: 'artifacts/phase2-browser-tests.xml' }],
+    ['json', { outputFile: 'artifacts/phase4-browser-tests.json' }],
+    ['junit', { outputFile: 'artifacts/phase4-browser-tests.xml' }],
   ],
   use: {
     acceptDownloads: true,

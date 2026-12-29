@@ -17,6 +17,9 @@ export interface Dataset {
   rules_version: string;
 }
 export interface Manifest {
+  file_format?: string;
+  column_mapping_version?: string;
+  column_mapping?: Record<string, Record<string, string | null>>;
   accepted_unique_invoices: number;
   sheets: { name: string; ordinal: number; selected_rows: number }[];
   selection: { mode: string; limit: number | null; order: string };
@@ -80,7 +83,7 @@ export interface ImportJob {
   origin: string;
   row_limit: number | null;
   uploaded_bytes: number;
-  status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+  status: 'AWAITING_CONFIRMATION' | 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
   stage: string;
   processed_rows: number;
   total_rows: number | null;

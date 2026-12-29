@@ -30,8 +30,8 @@ def main() -> int:
 
     artifacts = Path("artifacts")
     artifacts.mkdir(exist_ok=True)
-    junit = artifacts / "phase2-backend-tests.xml"
-    summary = artifacts / "phase2-backend-tests.json"
+    junit = artifacts / "phase4-backend-tests.xml"
+    summary = artifacts / "phase4-backend-tests.json"
     # Avoid stale evidence from a previous successful run if this run fails early.
     junit.unlink(missing_ok=True)
     summary.unlink(missing_ok=True)
@@ -49,7 +49,14 @@ def main() -> int:
         )
         environment["TRACELEDGER_REQUIRE_POSTGRES"] = "1"
         result = subprocess.run(
-            ["pytest", "-ra", "-o", "cache_dir=/tmp/traceledger-pytest", f"--junitxml={junit}"],
+            [
+                "pytest",
+                "-ra",
+                "-o",
+                "cache_dir=/tmp/traceledger-pytest",
+                f"--junitxml={junit}",
+                *sys.argv[1:],
+            ],
             env=environment,
             check=False,
         )
@@ -66,7 +73,7 @@ def main() -> int:
             and not any(counts[key] for key in ("failures", "errors", "skipped"))
         )
         report = {
-            "scope": "Phase 2 and prior-phase backend automated gate",
+            "scope": "Phase 4 and prior-phase backend automated gate",
             "disposable_database": True,
             "passed": passed,
             "pytest_exit_code": result.returncode,

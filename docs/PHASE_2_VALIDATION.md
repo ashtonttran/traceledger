@@ -1,6 +1,6 @@
 # phase 2 validation
 
-**passed for the assigned local financial-simulation scope. no phase 3 runtime was implemented.** verified 28 december 2026. [machine-readable evidence](validation/phase2_financial.json) and [actual benchmark trials](validation/phase2_benchmarks.json) retain the underlying measured results.
+this is the historical validation of the financial simulator. [current assurance validation](PROGRESS.md) records the combined application results. **the local financial-simulation checks passed.** verified 28 december 2026. [machine-readable evidence](validation/phase2_financial.json) and [actual benchmark trials](validation/phase2_benchmarks.json) retain the underlying measured results.
 
 ## automated results
 
@@ -49,9 +49,9 @@ the 39 mandatory test ids and independent expected results are listed in [the ca
 - `ar`: independent append-only entries, calculated invoice balances, and configurable aging ranges.
 - `gl`: accounts/mappings/configuration, periods, posting batches, journal headers/lines, and trial balances.
 - `integration`: migration runs/stages, durable events/history, dead letters, and worker heartbeat.
-- `assurance`: this domain migration's reconciliation results; this is not the future reusable assurance engine.
+- `assurance`: this domain migration's reconciliation results.
 
-the source naming adaptation and erd are in [architecture](ARCHITECTURE.md). [assurance boundaries](ASSURANCE_BOUNDARIES.md) defines erp/ar/gl as systems under test and keeps future adapters, process definitions, generic assertions, lineage, and evidence separate from domain accounting rules. no speculative runtime or future-phase claim accompanies that design.
+the source naming adaptation and erd are in [architecture](ARCHITECTURE.md). [assurance boundaries](ASSURANCE_BOUNDARIES.md) explains the implemented adapters, case definitions, independent assertions, lineage, and evidence separately from domain accounting rules.
 
 ## exact startup and access
 

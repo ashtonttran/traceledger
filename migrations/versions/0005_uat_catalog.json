@@ -1,0 +1,1106 @@
+[
+  {
+    "id": "UAT-001",
+    "requirement_id": "REQ-UAT-001",
+    "title": "Create an order and verify records",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'status': 'DRAFT', 'line_count': 1, 'quantity': '10', 'amount': '500.00'}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order records",
+          "kind": "SQL",
+          "action": "order_records",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": [
+            {
+              "status": "DRAFT",
+              "line_count": 1,
+              "quantity": "10",
+              "amount": "500.00"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-002",
+    "requirement_id": "REQ-UAT-002",
+    "title": "Generate an invoice and verify postings",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'account_code': '1100', 'debit': '500.00', 'credit': '0.00'}, {'account_code': '4000', 'debit': '0.00', 'credit': '500.00'}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "approve",
+          "kind": "BROWSER",
+          "action": "approve",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice",
+          "kind": "BROWSER",
+          "action": "invoice",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice postings",
+          "kind": "SQL",
+          "action": "invoice_postings",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "invoice_amount": "500.00",
+              "ar_balance": "500.00",
+              "journals": 1
+            }
+          ]
+        },
+        {
+          "title": "invoice accounts",
+          "kind": "SQL",
+          "action": "invoice_accounts",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "account_code": "1100",
+              "debit": "500.00",
+              "credit": "0.00"
+            },
+            {
+              "account_code": "4000",
+              "debit": "0.00",
+              "credit": "500.00"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-003",
+    "requirement_id": "REQ-UAT-003",
+    "title": "Apply a partial payment",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'balance': '300.00', 'status': 'PARTIALLY_PAID'}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "approve",
+          "kind": "BROWSER",
+          "action": "approve",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice",
+          "kind": "BROWSER",
+          "action": "invoice",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice postings",
+          "kind": "SQL",
+          "action": "invoice_postings",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "invoice_amount": "500.00",
+              "ar_balance": "500.00",
+              "journals": 1
+            }
+          ]
+        },
+        {
+          "title": "invoice accounts",
+          "kind": "SQL",
+          "action": "invoice_accounts",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "account_code": "1100",
+              "debit": "500.00",
+              "credit": "0.00"
+            },
+            {
+              "account_code": "4000",
+              "debit": "0.00",
+              "credit": "500.00"
+            }
+          ]
+        },
+        {
+          "title": "receipt",
+          "kind": "BROWSER",
+          "action": "receipt",
+          "inputs": {
+            "customer_id": "{{customer_id}}",
+            "amount": "200.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "receipt posted",
+          "kind": "SQL",
+          "action": "receipt_posted",
+          "inputs": {
+            "receipt_id": "{{receipt_id}}"
+          },
+          "expected": [
+            {
+              "unapplied": "200.00",
+              "entries": 1
+            }
+          ]
+        },
+        {
+          "title": "allocation",
+          "kind": "BROWSER",
+          "action": "allocation",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}",
+            "receipt_id": "{{receipt_id}}",
+            "amount": "200.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "invoice balance",
+          "kind": "SQL",
+          "action": "invoice_balance",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "balance": "300.00",
+              "status": "PARTIALLY_PAID"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-004",
+    "requirement_id": "REQ-UAT-004",
+    "title": "Apply a full payment",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'balance': '0.00', 'status': 'PAID'}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "approve",
+          "kind": "BROWSER",
+          "action": "approve",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice",
+          "kind": "BROWSER",
+          "action": "invoice",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice postings",
+          "kind": "SQL",
+          "action": "invoice_postings",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "invoice_amount": "500.00",
+              "ar_balance": "500.00",
+              "journals": 1
+            }
+          ]
+        },
+        {
+          "title": "invoice accounts",
+          "kind": "SQL",
+          "action": "invoice_accounts",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "account_code": "1100",
+              "debit": "500.00",
+              "credit": "0.00"
+            },
+            {
+              "account_code": "4000",
+              "debit": "0.00",
+              "credit": "500.00"
+            }
+          ]
+        },
+        {
+          "title": "receipt",
+          "kind": "BROWSER",
+          "action": "receipt",
+          "inputs": {
+            "customer_id": "{{customer_id}}",
+            "amount": "500.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "receipt posted",
+          "kind": "SQL",
+          "action": "receipt_posted",
+          "inputs": {
+            "receipt_id": "{{receipt_id}}"
+          },
+          "expected": [
+            {
+              "unapplied": "500.00",
+              "entries": 1
+            }
+          ]
+        },
+        {
+          "title": "allocation",
+          "kind": "BROWSER",
+          "action": "allocation",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}",
+            "receipt_id": "{{receipt_id}}",
+            "amount": "500.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "invoice balance",
+          "kind": "SQL",
+          "action": "invoice_balance",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "balance": "0.00",
+              "status": "PAID"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-005",
+    "requirement_id": "REQ-UAT-005",
+    "title": "Process a credit memo",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'balance': '450.00', 'status': 'PARTIALLY_PAID'}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "approve",
+          "kind": "BROWSER",
+          "action": "approve",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice",
+          "kind": "BROWSER",
+          "action": "invoice",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice postings",
+          "kind": "SQL",
+          "action": "invoice_postings",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "invoice_amount": "500.00",
+              "ar_balance": "500.00",
+              "journals": 1
+            }
+          ]
+        },
+        {
+          "title": "invoice accounts",
+          "kind": "SQL",
+          "action": "invoice_accounts",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "account_code": "1100",
+              "debit": "500.00",
+              "credit": "0.00"
+            },
+            {
+              "account_code": "4000",
+              "debit": "0.00",
+              "credit": "500.00"
+            }
+          ]
+        },
+        {
+          "title": "credit",
+          "kind": "BROWSER",
+          "action": "credit",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}",
+            "amount": "50.00",
+            "reason": "SIMULATED UAT credit",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "invoice balance",
+          "kind": "SQL",
+          "action": "invoice_balance",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "balance": "450.00",
+              "status": "PARTIALLY_PAID"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-006",
+    "requirement_id": "REQ-UAT-006",
+    "title": "Reject an invalid order transition",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'status': 'DRAFT', 'fulfillments': 0, 'invoices': 0}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 409,
+            "message": "Invalid order state transition"
+          }
+        },
+        {
+          "title": "invalid transition",
+          "kind": "SQL",
+          "action": "invalid_transition",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": [
+            {
+              "status": "DRAFT",
+              "fulfillments": 0,
+              "invoices": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-007",
+    "requirement_id": "REQ-UAT-007",
+    "title": "Reject a closed-period posting",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'period_status': 'CLOSED', 'receipts': 0, 'ar_entries': 0, 'journals': 0}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "CLOSED",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "receipt",
+          "kind": "BROWSER",
+          "action": "receipt",
+          "inputs": {
+            "customer_id": "{{customer_id}}",
+            "amount": "200.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 409,
+            "message": "Accounting period is closed"
+          }
+        },
+        {
+          "title": "closed period",
+          "kind": "SQL",
+          "action": "closed_period",
+          "inputs": {
+            "customer_id": "{{customer_id}}",
+            "period_code": "{{period_code}}"
+          },
+          "expected": [
+            {
+              "period_status": "CLOSED",
+              "receipts": 0,
+              "ar_entries": 0,
+              "journals": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "UAT-008",
+    "requirement_id": "REQ-UAT-008",
+    "title": "Verify AR-to-GL reconciliation",
+    "description": "Controlled synthetic fixture; expectations are literal, independent accounting examples.",
+    "acceptance_criteria": "[{'ar': '250.00', 'gl_ar': '250.00', 'variance': '0.00', 'unapplied': '0.00', 'debits': '950.00', 'credits': '950.00', 'journals': 4}]",
+    "definition": {
+      "adapter": "o2c-ui-v1",
+      "fixture_policy": "OPEN",
+      "steps": [
+        {
+          "title": "customer",
+          "kind": "BROWSER",
+          "action": "customer",
+          "inputs": {
+            "name": "{{fixture_label}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "product",
+          "kind": "BROWSER",
+          "action": "product",
+          "inputs": {
+            "description": "{{fixture_label}}",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "order",
+          "kind": "BROWSER",
+          "action": "order",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "line",
+          "kind": "BROWSER",
+          "action": "line",
+          "inputs": {
+            "order_id": "{{order_id}}",
+            "product_id": "{{product_id}}",
+            "quantity": "10",
+            "unit_price": "50.00"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "approve",
+          "kind": "BROWSER",
+          "action": "approve",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "fulfill",
+          "kind": "BROWSER",
+          "action": "fulfill",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice",
+          "kind": "BROWSER",
+          "action": "invoice",
+          "inputs": {
+            "order_id": "{{order_id}}"
+          },
+          "expected": {
+            "http_status": 200
+          }
+        },
+        {
+          "title": "invoice postings",
+          "kind": "SQL",
+          "action": "invoice_postings",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "invoice_amount": "500.00",
+              "ar_balance": "500.00",
+              "journals": 1
+            }
+          ]
+        },
+        {
+          "title": "invoice accounts",
+          "kind": "SQL",
+          "action": "invoice_accounts",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "account_code": "1100",
+              "debit": "500.00",
+              "credit": "0.00"
+            },
+            {
+              "account_code": "4000",
+              "debit": "0.00",
+              "credit": "500.00"
+            }
+          ]
+        },
+        {
+          "title": "receipt",
+          "kind": "BROWSER",
+          "action": "receipt",
+          "inputs": {
+            "customer_id": "{{customer_id}}",
+            "amount": "200.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "receipt posted",
+          "kind": "SQL",
+          "action": "receipt_posted",
+          "inputs": {
+            "receipt_id": "{{receipt_id}}"
+          },
+          "expected": [
+            {
+              "unapplied": "200.00",
+              "entries": 1
+            }
+          ]
+        },
+        {
+          "title": "allocation",
+          "kind": "BROWSER",
+          "action": "allocation",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}",
+            "receipt_id": "{{receipt_id}}",
+            "amount": "200.00",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "invoice balance",
+          "kind": "SQL",
+          "action": "invoice_balance",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}"
+          },
+          "expected": [
+            {
+              "balance": "300.00",
+              "status": "PARTIALLY_PAID"
+            }
+          ]
+        },
+        {
+          "title": "credit",
+          "kind": "BROWSER",
+          "action": "credit",
+          "inputs": {
+            "invoice_id": "{{invoice_id}}",
+            "amount": "50.00",
+            "reason": "SIMULATED UAT credit",
+            "posting_date": "{{posting_date}}"
+          },
+          "expected": {
+            "http_status": 201
+          }
+        },
+        {
+          "title": "events complete",
+          "kind": "SQL",
+          "action": "events_complete",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": [
+            {
+              "outstanding": 0
+            }
+          ]
+        },
+        {
+          "title": "customer reconciliation",
+          "kind": "SQL",
+          "action": "customer_reconciliation",
+          "inputs": {
+            "customer_id": "{{customer_id}}"
+          },
+          "expected": [
+            {
+              "ar": "250.00",
+              "gl_ar": "250.00",
+              "variance": "0.00",
+              "unapplied": "0.00",
+              "debits": "950.00",
+              "credits": "950.00",
+              "journals": 4
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -13,7 +13,7 @@ three measured fresh-database trials ran for 10,000 and 100,000 source invoice l
 - python `3.12.10`, postgresql `17.12`; shared buffers 128 mib, work memory 4 mib, maximum connections 100, fsync on, synchronous commit on. indexes and integrity triggers are defined in the committed migrations.
 - source: uci online retail ii, first raw rows in canonical worksheet/row order; full workbook sha-256 `bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`. public license/citation remain in each snapshot. synthetic input is clearly labeled and separately identified.
 
-peak process memory, sampled cpu utilization, trace-query percentiles, and three-trial million-line distributions were not measured here. these remain part of later full-project validation.
+peak process memory, sampled cpu utilization, trace-query percentiles, and three-trial million-line distributions were not measured here. the results below make no claim about those measurements.
 
 ## actual durations
 
@@ -26,7 +26,7 @@ seconds; medians where three trials exist. migration includes extract/stage/vali
 | 100,000 | 3 | 14.262 | 38.162 | 38.021–38.701 | 2,620.41 |
 | 1,000,000 | 1 | 167.605 | 493.305 | 493.305–493.305 | 2,027.14 |
 
-the million-line end-to-end import plus migration took **660.910 seconds**. this is one capacity observation, not the final project's required complete performance validation.
+the million-line end-to-end import plus migration took **660.910 seconds**. this is one measured capacity observation.
 
 ## actual populations and money
 
@@ -66,12 +66,18 @@ integration includes queue submission and independent ar/gl event processing. st
 | 100,000 | `7342773ffef7f223fc461024b348fbdb1f728e509e75ad1b2a1cab8c4b0b49a8` |
 | 1,000,000 | `d338d0008c86de7772dc8c2ba651759c1cbcb58aa67a9bdc2cac8ac2822d063c` |
 
-reproduce with the benchmark command in [development setup](DEVELOPMENT.md). timing will vary by machine and workload; counts, rules, source fingerprints, and exact financial outcomes should remain stable.
+the existing script `scripts/benchmark_phase2.py` reproduces the migration trials. with the official workbook available locally, i run:
+
+```powershell
+docker compose --profile test run --build --rm -v "${PWD}/data:/app/data" --entrypoint python checks scripts/benchmark_phase2.py --million
+```
+
+ timing will vary by machine and workload; counts, rules, source fingerprints, and exact financial outcomes should remain stable.
 
 an earlier exploratory run exposed slow planning and pre-commit timing problems. those were fixed and the required trials rerun. the report linked above is the final measured set; exploratory results are not combined with it. a separate live background migration of the original 10k public snapshot also passed through the actual api/worker and remains inspectable in the dashboard.
 
-## later milestones
+## interpreting these measurements
 
-three-trial million-line full-project performance validation remains mandatory. fault precision/recall, root attribution, the full final scenario/security catalog, trace-query distributions, and human investigation comparisons remain unimplemented or unmeasured. no production benchmark, accuracy percentage, audit opinion, or human time saving is inferred from these migration results.
+these are historical local migration timings, not the current assurance test results or a production capacity guarantee. no large benchmark was rerun for the documentation and cleanup update. [current assurance results](PROGRESS.md) and [the independent evidence reports](EVIDENCE_REPORTS.md) use small deterministic fixtures.
 
-phase 1 historical functional evidence remains available in [the original public-file result](validation/public_10k.json), [docker foundation verification](validation/phase1_docker.json), and [source dashboard verification](validation/phase15_dashboard.json).
+original source checks are retained in [public-file validation](validation/public_10k.json), [docker verification](validation/phase1_docker.json), and [source dashboard verification](validation/phase15_dashboard.json).

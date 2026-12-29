@@ -1,111 +1,182 @@
 # traceledger
 
-i'm building traceledger to check that sales records still match when they move from one system to another.
+TraceLedger automates independent verification of enterprise financial system migrations and integrations, detecting data integrity failures and producing reproducible audit evidence.
 
-i started with the data: keeping the original files, checking each row, and making sure nothing quietly disappears. i've now added a working sales and accounting simulator, so i can follow records from their source into customer balances and the general ledger.
+i built traceledger to make one question easier to answer: **did the right records and amounts reach the right systems?** i can run a business test, compare the screens with the database, investigate a failure, and keep the evidence together.
 
-i use public invoice data and clearly labeled made-up samples. this is my independent practice project, with no employer data or live financial systems.
+i use public invoice data and clearly labeled synthetic samples. the erp, accounts receivable, and general ledger are practice systems i test. the assurance workflow is the main project. this is a local development application using public and synthetic data.
 
-## what i've built
+## how it works
 
-i can:
-
-- check the app, database, and import worker from a live system-health view.
-- upload a workbook and follow its real import progress.
-- see completed and failed imports, with saved reasons when something goes wrong.
-- search invoice lines, filter their status, and move through pages of results.
-- review validation totals and inspect the original values behind a problem row.
-- follow a row back to its source file, worksheet, and row number.
-- inspect file fingerprints, source details, and licenses, and download the saved manifest.
-- inspect historical invoices and move eligible records into a separate practice erp.
-- create an order, change its draft lines, approve it, record fulfillment, and issue an invoice.
-- record cash, apply it to invoices, issue credits, and reverse posted transactions while keeping the original history.
-- inspect customer balances, aging, accounting entries, account mappings, and trial balances.
-- follow migration stages, integration failures, retries, and links between systems.
-- check the same records independently through a separate read-only database login.
-
-i keep the money values exact, the original files intact, and the dashboard tied to the actual database. i label generated due dates, accounting metadata, and new business activity as simulated. i don't invent historical payments or deliveries from the public invoice data.
-
-i treat the financial simulator as the system i'm testing. i'm keeping the future reusable testing engine separate, with configurable connections, business steps, checks, record links, and evidence. [my architecture notes](docs/ASSURANCE_BOUNDARIES.md) explain that boundary without claiming those later features are already built.
-
-## how i run it
-
-i use docker desktop for the app, frontend, worker, and database. i keep my local database settings in `.env`.
-
-```powershell
-# i only copy the example when i'm setting up a new workspace
-Copy-Item .env.example .env
-# i set separate POSTGRES_PASSWORD and ASSURANCE_PASSWORD values in .env
-New-Item -ItemType Directory -Force data/raw, artifacts
-docker compose up --build --wait web
+```mermaid
+flowchart LR
+    data[source files] --> load[import and migrate]
+    load --> systems[practice financial systems]
+    systems --> verify[independent read-only checks]
+    verify --> evidence[results and evidence]
+    evidence --> investigate[investigate and retest]
 ```
 
-if my `.env` is already configured, i skip the copy step. i keep that file out of git.
+i follow the same workflow throughout the app:
 
-i open **[the dashboard](http://127.0.0.1:8080)**. the first build downloads the tools it needs; later starts reuse the built images. my existing phase 1 snapshots appear in the dataset library.
+1. **define:** write a requirement and link it to a test case with a clear expected result.
+2. **execute:** let playwright perform predefined actions in the actual erp screens.
+3. **validate:** read the database through a separate read-only login and compare expected and actual values.
+4. **investigate:** follow the affected transaction through the source, erp, customer ledger, and general ledger.
+5. **document:** keep the failed steps, sql observations, screenshots, and linked defect.
+6. **retest:** run a linked test and keep both the original failure and the new result.
 
-i open [accounts receivable](http://127.0.0.1:8080/systems/subledger) to see what customers owe, and [the general ledger](http://127.0.0.1:8080/systems/general-ledger) to inspect the accounting entries. i use [the target erp](http://127.0.0.1:8080/systems/target) for practice transactions and [migration](http://127.0.0.1:8080/systems/migration) to move a selected dataset. i can also inspect [legacy records](http://127.0.0.1:8080/systems/legacy), [integration events](http://127.0.0.1:8080/systems/integration), and [transaction links](http://127.0.0.1:8080/systems/lineage).
+uat means user acceptance testing: checking that a business process does what it is supposed to do. ar, or accounts receivable, tracks what customers owe. gl, or general ledger, holds the accounting entries.
 
-i use the separate `traceledger_reader` login on `127.0.0.1:5433` for independent sql checks. [database connection instructions and example queries](docs/DATABASE_ACCESS.md) cover psql, dbeaver, and pgadmin.
+## the two evidence reports
 
-## how i bring in data
+i've included the actual exported files for [the pass report](docs/evidence/pass/summary.json) and [the fail report](docs/evidence/fail/summary.json). these are two different synthetic datasets, so their record counts and invoice totals are different.
 
-i use **import dataset** in the dashboard, choose an `.xlsx` file, declare its source, and select the whole workbook or the first number of original rows. i can close the panel and return to its saved progress in the import history.
+| recorded result | pass report | fail demonstration |
+|---|---:|---:|
+| source rows | 4 | 10 |
+| accepted rows | 2 | 5 |
+| rows set aside for review | 2 | 5 |
+| excluded rows | 0 | 0 |
+| migrated invoice lines | 2 | 5 |
+| whole invoices | 1 | 4 |
+| expected invoice total | GBP 21.01 | GBP 10,004.78 |
+| completeness check | pass | pass |
+| duplicate check | pass | pass |
+| money and accounting check | pass | **fail** |
+| review-record traceability check | pass | pass |
+| changed event amounts | 0 | **1** |
+| event amount difference | GBP 0.00 | **GBP 1.00** |
+| ar-to-gl balance difference | GBP 0.00 | GBP 0.00 |
+| overall result | **pass** | **fail** |
 
-for a small practice file, i generate one first:
+the pass report shows that all four controls passed for its selected migration. every source row is accounted for, the accepted lines reached the target, there are no unexpected duplicate postings, and the financial checks agree. rows set aside for review still count: they retain their original references and reasons.
+
+for the fail demonstration, i first verified a clean sample in a disposable database. i then increased one already-processed invoice event amount by exactly one pound. the independent reader detected the changed event and returned `ITGC-03 = FAIL`. the already-posted ar and gl balances still agreed; the failure is the corrupted event amount, **not a difference between those ledgers**. the other three controls stayed passing.
+
+that fail is the intended outcome of the demonstration: the control caught the known discrepancy. it is separate from a failed automated regression test. the disposable database was removed, and existing migrated records were untouched. [the report guide](docs/EVIDENCE_REPORTS.md) explains the files, run ids, command, checksums, and limits.
+
+## what i can do in the app
+
+| area | what i use it for | dashboard route |
+|---|---|---|
+| source data | upload, map columns, search records, inspect review reasons and original files | `/datasets`, `/transactions`, `/validation`, `/quarantine`, `/provenance` |
+| system health | check database connectivity and worker state | `/overview` |
+| historical records | inspect original invoice history without editing it | `/systems/legacy` |
+| target erp | create a practice order, approve it, fulfill it, issue an invoice, record payments and credits | `/systems/target` |
+| customer ledger | inspect outstanding invoices, payments, balances, aging, and transaction history | `/systems/subledger` |
+| general ledger | inspect journals, accounts, debit/credit totals, and the trial balance | `/systems/general-ledger` |
+| migration | select a saved dataset and inspect the actual migration stages and reconciliation | `/systems/migration` |
+| integration | inspect posting events, failures, processing history, and eligible retries | `/systems/integration` |
+| transaction links | follow related source, erp, ar, and gl records | `/systems/lineage` |
+| requirements and cases | save requirements and define linked tests | `/uat/requirements`, `/uat/cases` |
+| test history and investigation | inspect steps and evidence, trace failures, review defects, and retest | `/uat/executions` |
+
+all displayed business results come from the backend and database. detail and edit actions open in a window over the current page. i can close it with escape or the close button.
+
+## how i start it
+
+i use docker desktop with linux containers. in a new checkout, i create my local settings once:
+
+```powershell
+Copy-Item .env.example .env
+New-Item -ItemType Directory -Force data/raw, artifacts
+```
+
+i set separate `POSTGRES_PASSWORD` and `ASSURANCE_PASSWORD` values in `.env`. if that file is already configured, i keep it. passwords stay out of git.
+
+```powershell
+docker compose up --build --wait web uat-worker
+docker compose ps
+```
+
+i open **[the dashboard](http://127.0.0.1:8080)**. the api is at `http://127.0.0.1:8000`; `/health/ready` confirms database connectivity and schema `0008`. the database, api, web, import worker, financial worker, and uat worker should be healthy. the migration service finishes with exit code `0`.
+
+i open [customer balances](http://127.0.0.1:8080/systems/subledger) or [accounting entries](http://127.0.0.1:8080/systems/general-ledger) directly from the navigation. independent database access uses `traceledger_reader` at `127.0.0.1:5433`. [connection instructions](docs/DATABASE_ACCESS.md) cover psql, dbeaver, and pgadmin.
+
+`docker compose down` stops the services and keeps the database volume.
+
+## how i import data
+
+i select **import dataset**, choose a csv or xlsx file, declare its source, and preview it. i check the first ten records and map the columns before selecting **confirm import**. uploading alone does not start ingestion.
+
+| field | mapping needed |
+|---|---|
+| invoice id, product code, quantity, unit price, transaction date | required |
+| customer id, description, country | optional |
+
+recognizable names match automatically. i can change them with dropdowns and ignore extra columns. the saved mapping becomes part of the dataset's identity and history. the worker checks every selected row, saves valid records, and keeps invalid records with their reasons. original files and raw values remain intact.
+
+for the small csv example, i use [synthetic-mapped.csv](frontend/e2e/fixtures/synthetic-mapped.csv), map unit price to `amount_each`, and optionally map description to `notes`. its four rows produce two accepted lines, two review records, and one GBP 21.01 invoice after migration.
+
+for the deterministic xlsx sample:
 
 ```powershell
 docker compose run --rm tools fixture data/raw/synthetic.xlsx --seed 42
 ```
 
-i then select that file in the dashboard as synthetic data. the sample has **10 original rows: 5 accepted, 5 set aside for review, and 0 excluded**. i use a new filename if that sample file already exists.
+i upload it as synthetic data. it contains ten source rows: five accepted and five for review. i choose a new filename if the sample already exists.
 
-for public data, i use [online retail ii](https://archive.ics.uci.edu/dataset/502/online+retail+ii), shared by daqing chen through the uci machine learning repository in 2012 under [cc by 4.0](https://creativecommons.org/licenses/by/4.0/). [dataset citation](https://doi.org/10.24432/C5CG6D).
+for public history, i use [online retail ii](https://doi.org/10.24432/C5CG6D), shared by daqing chen through the uci machine learning repository under [cc by 4.0](https://creativecommons.org/licenses/by/4.0/):
 
 ```powershell
 docker compose run --rm tools fetch-public data/raw/online_retail_II.xlsx
 ```
 
-i choose that workbook in the dashboard as public data. my verified first-10,000-row check accepted **9,797 rows** and set aside **203 for review**, with no exclusions.
+i count invoice lines separately from whole invoices. historical migration groups eligible lines and creates invoices directly; generated due dates and accounting metadata are labeled simulated. [data handling](docs/DATA_PROVENANCE.md) explains identities, validation, supported values, and file limits.
 
-i count invoice lines separately from whole invoices or orders. i keep repeated source lines, mark missing customers as unknown, and set unclear returns aside rather than inventing a matching sale or credit. i don't infer payments or deliveries from that source file.
+## how i run and investigate a test
 
-## how i check it
+i open **uat test cases**, inspect `UAT-001` through `UAT-008`, and select **execute test case**. the scenarios cover order creation, invoice posting, partial payment, full payment, a credit memo, invalid order rejection, closed-period rejection, and ar/gl reconciliation.
 
-i run the backend checks in a temporary database:
+each execution gets fresh `SIMULATED UAT` records and a reserved accounting month. it uses the actual browser forms and predefined read-only sql queries. expected values are stated independently, including a GBP 500 invoice, GBP 200 partial payment, GBP 500 full payment, and GBP 50 credit.
+
+in **uat execution history**, i inspect the ordered browser and database steps, current status, duration, expected and actual values, transaction ids, sql evidence, and failed-browser screenshots. failed tests can be investigated from the same view. deterministic checks identify the earliest observable discrepancy and show the evidence behind the suspected location. insufficient evidence remains unknown.
+
+i can open the linked risk-classified defect, mark it ready for retest, and start a linked execution. resolution requires a successful retest and passing investigation checks. the original failure and retest history remain saved. [the workflow guide](docs/IMPLEMENTATION_PLAN.md) describes the working process.
+
+## how i export independent evidence
+
+i choose a completed migration run id from the migration page:
+
+```powershell
+$migrationRun = "<completed-migration-run-uuid>"
+psql -h 127.0.0.1 -p 5433 -U traceledger_reader -d traceledger -W -v "run_id=$migrationRun" -f checks/verify_run.sql
+docker compose --profile tools run --build --rm --no-deps --entrypoint python tools -m traceledger.evidence_export $migrationRun --output evidence
+```
+
+the sql reads underlying records as `traceledger_reader`; it does not accept the app's saved reconciliation totals as proof. the exporter uses the same sql and writes three files under `evidence/<run_id>_<utc_timestamp>/`:
+
+- `summary.json`: scope, counts, amounts, checks, and overall result.
+- `exceptions.csv`: quarantined source rows with original references and review reasons; the header remains when there are none. failed-control details are in `summary.json`.
+- `manifest.txt`: sha-256 checksums of the finalized summary and csv.
+
+exit `0` means pass, `1` means a completed fail report, and `2` means an execution or export error. incomplete or invalid verification cannot become passing evidence. [the control guide](CONTROLS.md) contains the exact rules and checksum commands.
+
+## how i check the project
 
 ```powershell
 docker compose --profile test run --build --rm checks
-```
-
-i run the browser tests against the working app and database:
-
-```powershell
 docker compose --profile browser run --build --rm browser-checks
+docker compose --profile uat-test run --build --rm uat-checks
 ```
 
-i keep the measured test results in [my progress notes](docs/PROGRESS.md). the frontend build also checks types and tests exact money formatting. the browser suite uses real uploads and saved database records, including failure and retry paths.
+the backend checks use a temporary database. dashboard and uat-worker checks use isolated synthetic records in the running simulator. the frontend build also checks types, formatting, and exact money display.
 
-i've verified 138 backend tests, 3 money-formatting tests, and 11 browser tests. my million-line migration check accounted for every source row and finished with no unexplained financial differences or duplicate postings. [my measured results](docs/BENCHMARKS.md) include the actual counts, times, computer details, and limits.
+the recorded assurance validation passed **200 backend tests, 18 chromium dashboard tests, and 3 money-formatting tests**, with no failures, errors, or skips in those runs. ten live-worker cases are a separate group and are not included in the 200; their earlier successful run is recorded separately. the final-control group contains fourteen tests, including deliberately wrong data that must produce failed controls. [current verification](docs/PROGRESS.md) and [the test catalog](docs/TEST_CATALOG.md) explain the evidence and what ran.
 
-i stop the local services with `docker compose down`. that keeps the saved database for the next start.
+## project notes
 
-## my project notes
+- [pass and fail reports explained](docs/EVIDENCE_REPORTS.md)
+- [current results and acceptance checks](docs/PROGRESS.md)
+- [architecture and database relationships](docs/ARCHITECTURE.md)
+- [assurance and financial-system boundaries](docs/ASSURANCE_BOUNDARIES.md)
+- [technical choices](docs/DECISIONS.md)
+- [development and test commands](docs/DEVELOPMENT.md)
+- [accounting rules](docs/FINANCIAL_MODEL.md)
+- [migration stages](docs/MIGRATION_PIPELINE.md)
+- [financial event processing](docs/INTEGRATION_PIPELINE.md)
+- [measured migration performance](docs/BENCHMARKS.md)
+- [operating limits](docs/DEFECTS.md)
 
-- [what passed](docs/PROGRESS.md)
-- [my build plan](docs/IMPLEMENTATION_PLAN.md)
-- [how the parts fit together](docs/ARCHITECTURE.md)
-- [how i separate the financial simulator from the future testing engine](docs/ASSURANCE_BOUNDARIES.md)
-- [why i made these choices](docs/DECISIONS.md)
-- [how i handle the data](docs/DATA_PROVENANCE.md)
-- [what my tests cover](docs/TEST_CATALOG.md)
-- [what i've measured](docs/BENCHMARKS.md)
-- [known issues and limits](docs/DEFECTS.md)
-- [other setup options](docs/DEVELOPMENT.md)
-- [full project requirements](TraceLedger_Project_Specification.md)
-- [my accounting rules](docs/FINANCIAL_MODEL.md)
-- [how migration works](docs/MIGRATION_PIPELINE.md)
-- [how financial events move](docs/INTEGRATION_PIPELINE.md)
-- [my phase 2 validation results](docs/PHASE_2_VALIDATION.md)
-
-i keep the measured migration results separate from the later full-project validation. i don't present this project as an audit opinion or proof of accounting compliance.
+i keep financial values exact using decimal arithmetic and postgresql numeric values. the evidence records an observation of a selected migration and its related transactions. file checksums detect changes against a trusted manifest; they do not make evidence tamper-proof or replace an audit opinion. the app is intended for local practice use.

@@ -1574,12 +1574,15 @@ td small {
 }
 .drawer {
   position: fixed;
-  inset: 0 0 0 auto;
-  margin: 0;
-  width: 540px;
-  max-width: 100%;
-  height: 100%;
-  max-height: 100%;
+  inset: 0;
+  margin: auto;
+  width: 1040px;
+  max-width: calc(100% - 24px);
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
   border: 0;
   padding: 0;
   background: #fff;
@@ -1591,6 +1594,10 @@ td small {
   backdrop-filter: blur(2px);
 }
 .drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;

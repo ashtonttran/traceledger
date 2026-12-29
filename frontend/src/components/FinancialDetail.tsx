@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, useApi } from '../lib/api';
 import type { Row, Results } from './FinancialTable';
 import { label, value, DataTable } from './FinancialTable';
-import { Button, Panel } from './ui';
+import { Button, Drawer } from './ui';
 import { RecordDrawer } from './RecordDrawer';
 
 function MigrationReview({ run }: { run: string }) {
@@ -85,7 +85,7 @@ export function RecordDetail({
   }
   const d = detail.data;
   return (
-    <Panel title="Record details" action={<Button onClick={close}>Close details</Button>}>
+    <Drawer title="Record details" onClose={close}>
       {detail.loading && <p role="status">Loading record…</p>}
       {detail.error && <p role="alert">{detail.error}</p>}
       {d && (
@@ -162,6 +162,6 @@ export function RecordDetail({
           {resource === 'migrations' && <MigrationReview run={id} />}
         </>
       )}
-    </Panel>
+    </Drawer>
   );
 }

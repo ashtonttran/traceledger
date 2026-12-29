@@ -1,40 +1,29 @@
-# known issues and limits
+# operating limits
 
-recorded 27 december 2026. all 52 phase 1 tests pass. the docker startup issue is resolved.
+these limits help me interpret the recorded results correctly.
 
-| reference | status | what it means |
-|---|---|---|
-| `LIM-001` | resolved | docker builds, startup, database setup, health, file import, all tests, and restart checks passed. [saved results](validation/phase1_docker.json) |
-| `LIM-002` | open, minor | a test helper uses an older anyio name and prints one warning. all tests still pass. the warning stays visible; no app failure was observed. |
-| `LIM-003` | full-project validation remains phase 6 | phase 2 measures real 10k/100k migrations and attempts a million-line capacity run. three-trial million-line performance, fault accuracy, and full final-project validation remain separate milestones. |
-| `LIM-004` | current data rule | unclear source returns and negative quantities stay set aside for review. historical cancellation links aren't invented. explicit target credit memos and reversals work in phase 2. |
-| `LIM-005` | resolved | source and financial system dashboards now use actual backend data; future test-operation/governance screens remain separate. |
-| `LIM-006` | local-development limit | a full database or file owner can bypass protections. a public-data label is caller-supplied. user permissions and company-level separation will be added with later features. |
-| `LIM-007` | current computer verified | saving original files needs hard-link support on the drive. it works on the tested windows/docker folders; some network or virtual drives may not support it. |
+| area | current behavior |
+|---|---|
+| deployment | local, single-workspace practice application using public and synthetic data |
+| evidence scope | completed migration and related current financial effects at a recorded database snapshot time |
+| source verification | normalized values and retained ingestion fingerprints; no independent reparse of archived bytes |
+| hashes | consistency with a trusted manifest; a privileged owner can replace both data and checksums |
+| finance | gbp practice model with five documented accounts; generated periods and due dates are simulated |
+| original history | ambiguous, incomplete, unsupported cancellation, and invalid records keep review reasons |
+| snapshot identity | deduplication within the selected file/settings snapshot; overlapping snapshots are separate populations |
+| uploads | 80 mib; utf-8 comma csv or xlsx; 32 worksheets and 128 unique columns in preview; csv field limit 131,072 characters |
+| review/export | filtered financial csv exports cap at 10,000 rows and disclose matching counts; detail and lineage responses are bounded |
+| aging | current posted balance at the observation date, not a reconstructed historical balance sheet |
+| recovery | import leases expire before retry; interrupted browser executions become errors requiring a fresh run |
+| financial replay | at-least-once processing with idempotent effects; no exactly-once delivery claim |
+| reversals | reverse dependent allocations/credits first; an existing reversal cannot itself be reversed |
+| concurrent migration | uniqueness conflicts can require a safe explicit retry without duplicate effects |
+| findings | suspected causes remain hypotheses; insufficient observations stay unknown |
+| retests | revised expectations are recorded separately from evidence of a repaired system |
+| file storage | atomic source publication requires hard-link support, verified on this windows/docker setup |
+| browser coverage | chromium desktop/mobile checks; automated accessibility scans supplement manual review |
+| performance | historical local migration measurements, not a production capacity guarantee |
 
-the earlier json-saving bug was fixed before the completed phase 1 checks. real database imports, rollback tests, and the full suite passed afterward. no failing tests are hidden or marked as expected failures.
+no unresolved implementation failure was observed in the recorded 200 backend, 18 browser, and 3 money tests. the expected fail report demonstrates detection of an isolated one-pound event discrepancy. [current checks](PROGRESS.md) distinguish measured results from pending verification.
 
-no app defects were found during the docker check. [progress](PROGRESS.md) records exactly what ran and which requirements passed.
-
-## phase 1.5 limits and fixes
-
-- this is a local, single-workspace app for public and labeled synthetic data. authentication, user roles, and company-level separation aren't implemented yet; no production or internet-facing use is claimed.
-- uploads support `.xlsx` only, up to 80 mib, 2,000 archive entries, and 1 gib expanded size. original and uploaded files are retained locally. there is no dashboard deletion or job cancellation in this phase.
-- worker recovery waits for a five-minute expired lease and stops after three interrupted attempts. it imports source files, not business test runs.
-- browser coverage uses chromium at desktop and mobile widths. other browsers and a full manual accessibility review remain unverified.
-- the test browser now uses the web service's localhost network. its temporary downloads stay off the windows artifact mount after real downloads cancelled there.
-- form labeling, text contrast, chart semantics, and mobile table overflow were corrected during testing. final results are recorded separately from the initial failures.
-
-## phase 2 limits and fixes
-
-- the app remains local and single-workspace. the dedicated database reader is verified; application authentication, multi-company permissions, reviewer separation, and threshold-based credit approval remain later work. no production security claim is made.
-- historical invoices load directly. missing customer display labels, due dates, accounting periods, mappings, and posting history are simulated. public data does not establish actual payments or fulfillment.
-- ambiguous or incomplete source invoices, cancellations without supported matches, and zero-rounded financial amounts are reviewed. migration quarantine may exceed phase 1 source quarantine; the original source classification is never rewritten.
-- source identity is snapshot-scoped. importing different overlapping prefixes creates different snapshots; migrating both is a deliberate separate population, not cross-snapshot deduplication.
-- filtered csv exports are capped at 10,000 rows and disclose the full matching count. source/cross-system detail responses have documented caps; migration review has a paginated endpoint and dashboard controls.
-- aging reflects current posted balances at a chosen aging observation date. it is not a historical balance-sheet reconstruction. bucket configuration is supported by the api, not a dedicated settings screen.
-- a reversal cannot itself be reversed. reverse dependent allocations/credits before a parent receipt/invoice; all original and compensating records remain immutable.
-- concurrent migration runs of the same snapshot can encounter a uniqueness conflict and require an explicit safe retry. one run is serialized by an advisory lock; financial effects remain unique.
-- the financial worker processes migrations and events in a bounded loop. it has no broker, distributed scheduling, operator cancellation, or production failover guarantee.
-- testing fixed nullable-parameter binding, missing source descriptions, shared-receipt locking, reversal dependencies, post-commit stage timing, and premature migration failure during transient event recovery. initial exploratory timings are superseded by final measured runs; no initial failed run is counted as passed.
-- fault injection, root attribution, business-test execution, statutory accounting, tax, foreign exchange, inventory valuation, and live payment processing are not implemented in phase 2.
+the existing starlette/anyio deprecation warning remained visible without failing those runs. hosted ci results must be checked on the pushed commit before treating the remote build as verified.

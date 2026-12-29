@@ -1,0 +1,10 @@
+{
+  "scope": "Phase 4 and prior-phase backend automated gate",
+  "disposable_database": true,
+  "passed": true,
+  "pytest_exit_code": 0,
+  "tests": 200,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

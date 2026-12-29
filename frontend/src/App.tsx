@@ -1,5 +1,5 @@
 import { Component, useCallback, useMemo, useState } from 'react';
-import type { ErrorInfo, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { WorkspaceContext } from './context';
 import { useApi } from './lib/api';
@@ -13,6 +13,7 @@ import { Transactions } from './pages/Transactions';
 import { Validation } from './pages/Validation';
 import { Provenance } from './pages/Provenance';
 import { Financial, Lineage } from './pages/Financial';
+import { Uat } from './pages/Uat';
 
 const navigation = [
   { path: '/overview', label: 'Overview', icon: 'grid' },
@@ -28,15 +29,15 @@ const navigation = [
   { path: '/systems/migration', label: 'Migration', icon: 'arrow' },
   { path: '/systems/integration', label: 'Integration', icon: 'pulse' },
   { path: '/systems/lineage', label: 'Transaction lineage', icon: 'link' },
+  { path: '/uat/requirements', label: 'UAT requirements', icon: 'file' },
+  { path: '/uat/cases', label: 'UAT test cases', icon: 'shield' },
+  { path: '/uat/executions', label: 'UAT execution history', icon: 'clock' },
 ];
 
 export class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
-  }
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    /* Details stay out of public error UI. */
   }
   render() {
     return this.state.failed ? (
@@ -270,6 +271,12 @@ export default function App() {
               element={<Financial key="integration" kind="integration" />}
             />
             <Route path="/systems/lineage" element={<Lineage />} />
+            <Route
+              path="/uat/requirements"
+              element={<Uat key="uat-requirements" view="requirements" />}
+            />
+            <Route path="/uat/cases" element={<Uat key="uat-cases" view="cases" />} />
+            <Route path="/uat/executions" element={<Uat key="uat-runs" view="executions" />} />
             <Route
               path="*"
               element={

@@ -33,11 +33,22 @@ def snapshot(pg_engine, tmp_path):
 
 def upload(client, workbook, **overrides):
     params = {"filename": "browser-sample.xlsx", "origin": "SYNTHETIC", **overrides}
-    return client.post(
+    uploaded = client.post(
         "/api/v1/imports",
         params=params,
         content=workbook.read_bytes(),
         headers={"Content-Type": "application/octet-stream"},
+    )
+    if uploaded.status_code != 202:
+        return uploaded
+    job = uploaded.json()
+    preview = job["preview"]
+    return client.post(
+        f"/api/v1/imports/{job['id']}/confirm",
+        json={
+            "column_mapping": preview["column_mapping"],
+            "mapping_digest": preview["mapping_digest"],
+        },
     )
 
 
@@ -203,16 +214,14 @@ def test_failed_job_has_a_reason_and_no_partial_snapshot(
         )
 
 
-def test_invalid_header_failure_is_visible(client, pg_engine, workbook):
+def test_invalid_header_prevents_confirmation(client, pg_engine, workbook):
     book = load_workbook(workbook)
     book.active["A1"] = "wrong header"
     book.save(workbook)
     book.close()
-    job = upload(client, workbook).json()
-    finish(pg_engine, job["id"])
-    result = client.get(f"/api/v1/imports/{job['id']}").json()
-    assert result["status"] == "FAILED"
-    assert "columns" in result["error_message"]
+    result = upload(client, workbook)
+    assert result.status_code == 422
+    assert "Missing required mapping: Invoice ID" in result.json()["detail"]
 
 
 def test_invalid_workbook_and_oversize_upload_are_rejected(client, workbook, tmp_path, monkeypatch):
@@ -287,7 +296,7 @@ def test_health_distinguishes_a_missing_worker_from_an_online_database(client, p
         connection.execute(text("UPDATE ingestion_worker SET last_seen_at=now()-interval '1 hour'"))
     state = client.get("/api/v1/system").json()
     assert state["database"] == "online"
-    assert state["schema_revision"] == "0004"
+    assert state["schema_revision"] == "0008"
     assert state["worker"] == "unavailable"
     assert state["database_latency_ms"] >= 0
 

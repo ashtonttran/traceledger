@@ -1,6 +1,6 @@
 # moving historical invoices
 
-the migration uses a sealed phase 1 snapshot. public and synthetic sources remain distinguishable, and every selected row receives a staging outcome. migration eligibility is deliberately stricter than source normalization; a usable source line can still belong to an ambiguous or incomplete invoice.
+the migration uses a sealed source snapshot. public and synthetic sources remain distinguishable, and every selected row receives a staging outcome. migration eligibility is deliberately stricter than source normalization; a usable source line can still belong to an ambiguous or incomplete invoice.
 
 ## the eight stages
 
@@ -64,4 +64,4 @@ each stage commits its actual data, including deferred database checks, before s
 
 counts distinguish source lines, unique invoices, ar entries, journals, and events. metrics and terminal results are retained in `assurance.reconciliation` and the run report. financial amounts use exact database numeric sums. there is no rounding tolerance used to hide differences.
 
-live lineage responses are bounded to 100 related invoices and 1,000 related records per category. migration detail includes the first 100 quarantine records; full review is available through paginated migration-record queries and direct read-only sql. transaction tracing is foundational navigation, not phase 4 root-cause attribution.
+live lineage responses are bounded to 100 related invoices and 1,000 related records per category. migration detail includes the first 100 quarantine records; full review is available through paginated migration-record queries and direct read-only sql. investigation reuses these links to identify the earliest observable discrepancy and preserve its supporting evidence.

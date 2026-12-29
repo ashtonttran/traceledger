@@ -199,8 +199,8 @@ def run_stage(c, stage, p):
             reasons=s.reasons||'["incomplete_source_invoice"]'::jsonb
             FROM normalized_line n WHERE s.run_id=:run AND s.disposition='ACCEPTED'
             AND (n.snapshot_id,n.source_row_id)=(s.snapshot_id,s.source_row_id)
-            AND n.invoice_number IN (SELECT r.raw_values->'Invoice'->>'value'
-                FROM source_row r JOIN staging.record rejected
+            AND n.invoice_number IN (SELECT btrim(r.canonical_values->'Invoice'->>'value')
+                FROM source_row_canonical r JOIN staging.record rejected
                 ON (rejected.snapshot_id,rejected.source_row_id)=(r.snapshot_id,r.id)
                 WHERE rejected.run_id=:run AND rejected.disposition<>'ACCEPTED')""",
             p,

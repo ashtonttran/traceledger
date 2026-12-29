@@ -1,0 +1,121 @@
+{
+  "accepted_rows": 5,
+  "controls": [
+    {
+      "assertion": "Population completeness",
+      "check_id": "ITGC-01",
+      "detail": {
+        "accepted_rows": 5,
+        "actual_count": 10,
+        "conflicting_dispositions": 0,
+        "discrepancy": 0,
+        "excluded_rows": 0,
+        "expected_count": 10,
+        "missing_normalized_records": 0,
+        "missing_staged_records": 0,
+        "missing_target_records": 0,
+        "quarantined_rows": 5,
+        "run_id": "194404d2-d386-4164-8e3f-3064a891b04d",
+        "source_dataset_id": "ba6b440fc9e51da95af965a4f4ba1cc0c4d10d936ded2e13476e6e915261db46",
+        "source_file_sha256": "4abec65f7f650bb6c9a429f02ac3670aa37aa8d7c66639356a14579a0996a597",
+        "source_filename": "SIMULATED-FINAL.xlsx",
+        "source_rows": 10,
+        "target_document_count": 4,
+        "target_record_count": 5,
+        "unexpected_staged_records": 0,
+        "unexpected_target_records": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "assertion": "Processing uniqueness",
+      "check_id": "ITGC-02",
+      "detail": {
+        "ar_duplicates": 0,
+        "invoice_duplicates": 0,
+        "journal_duplicates": 0,
+        "target_line_duplicates": 0,
+        "unexpected_duplicate_count": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "assertion": "Exact money and accounting integrity",
+      "check_id": "ITGC-03",
+      "detail": {
+        "ar_to_gl_variance": "0.00",
+        "error": null,
+        "event_amount_variance": "1.00",
+        "expected_source_amount": "10004.78",
+        "failed_events": 0,
+        "incorrect_journal_account_amounts": 0,
+        "mismatched_financial_effects": 0,
+        "mismatched_target_lines": 0,
+        "missing_financial_postings": 0,
+        "missing_posted_journals": 0,
+        "missing_source_events": 0,
+        "mutated_event_amount_count": 1,
+        "pending_events": 0,
+        "source_amount_mismatches": 0,
+        "source_to_header_variance": "0.00",
+        "source_to_target_variance": "0.00",
+        "target_to_subledger_variance": "0.00",
+        "unapplied_receipt_variance": "0.00",
+        "unbalanced_posted_journal_count": 0,
+        "unexpected_ar_entries": 0,
+        "unexpected_journals": 0,
+        "unsupported_reversals": 0
+      },
+      "status": "FAIL"
+    },
+    {
+      "assertion": "Exception traceability",
+      "check_id": "ITGC-04",
+      "detail": {
+        "incomplete_exception_count": 0
+      },
+      "status": "PASS"
+    }
+  ],
+  "database_login": "traceledger_reader",
+  "database_snapshot_at": "2026-12-29T05:41:50.235380+00:00",
+  "duplicate_posting_count": 0,
+  "evidence_generated_at": "2026-12-29T05:41:50.247261+00:00",
+  "excluded_rows": 0,
+  "financial_reconciliation": {
+    "ar_to_gl_variance": "0.00",
+    "error": null,
+    "event_amount_variance": "1.00",
+    "expected_source_amount": "10004.78",
+    "failed_events": 0,
+    "incorrect_journal_account_amounts": 0,
+    "mismatched_financial_effects": 0,
+    "mismatched_target_lines": 0,
+    "missing_financial_postings": 0,
+    "missing_posted_journals": 0,
+    "missing_source_events": 0,
+    "mutated_event_amount_count": 1,
+    "pending_events": 0,
+    "source_amount_mismatches": 0,
+    "source_to_header_variance": "0.00",
+    "source_to_target_variance": "0.00",
+    "target_to_subledger_variance": "0.00",
+    "unapplied_receipt_variance": "0.00",
+    "unbalanced_posted_journal_count": 0,
+    "unexpected_ar_entries": 0,
+    "unexpected_journals": 0,
+    "unsupported_reversals": 0
+  },
+  "incomplete_exception_lineage_count": 0,
+  "overall_status": "FAIL",
+  "quarantined_rows": 5,
+  "run_id": "194404d2-d386-4164-8e3f-3064a891b04d",
+  "source_dataset_id": "ba6b440fc9e51da95af965a4f4ba1cc0c4d10d936ded2e13476e6e915261db46",
+  "source_file_sha256": "4abec65f7f650bb6c9a429f02ac3670aa37aa8d7c66639356a14579a0996a597",
+  "source_filename": "SIMULATED-FINAL.xlsx",
+  "source_hash_basis": "Original file fingerprint retained by source ingestion; source bytes are not reread by this database-only verifier.",
+  "source_rows": 10,
+  "target_document_count": 4,
+  "target_record_count": 5,
+  "verification_sql_sha256": "9c379da580cd1b9bebf18103d21ae3616183115b341e2b9f501d47a7dccbba69"
+}

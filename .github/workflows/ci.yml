@@ -1,4 +1,4 @@
-name: financial simulator checks
+name: traceledger assurance checks
 on: [push, pull_request, workflow_dispatch]
 jobs:
   foundation:
@@ -17,6 +17,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://traceledger:ci-disposable-only@localhost:5432/traceledger_test
       TRACELEDGER_REQUIRE_POSTGRES: "1"
+      ASSURANCE_PASSWORD: ci-disposable-reader-only
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -42,18 +43,22 @@ jobs:
           export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
           mkdir -p data/raw artifacts
           trap 'docker compose down --volumes' EXIT
-          docker compose up --build --wait web
+          docker compose up --build --wait web uat-worker
           curl --fail http://127.0.0.1:8000/health/ready
           docker compose run --rm tools fixture data/raw/SYNTHETIC.xlsx
           docker compose run --rm tools ingest data/raw/SYNTHETIC.xlsx --origin SYNTHETIC --full > /tmp/manifest.json
           python -c "import json; m=json.load(open('/tmp/manifest.json')); assert (m['source_count'],m['accepted_count'],m['quarantined_count']) == (10,5,5)"
           docker compose --profile test run --build --rm checks
           docker compose --profile browser run --build --rm browser-checks
+          docker compose --profile uat-test run --build --rm uat-checks
       - name: save test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase2-test-results
+          name: traceledger-test-results
           path: |
             artifacts/phase2-*
+            artifacts/phase3-*
+            artifacts/phase35-*
+            artifacts/phase4-*
           if-no-files-found: ignore

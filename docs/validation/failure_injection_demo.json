@@ -1,0 +1,25 @@
+{
+  "test_database": "traceledger_demo_04df5b1491d1438dae0f6a34f4155523",
+  "verification_login": "traceledger_reader",
+  "run_id": "194404d2-d386-4164-8e3f-3064a891b04d",
+  "baseline": {
+    "ITGC-01": "PASS",
+    "ITGC-02": "PASS",
+    "ITGC-03": "PASS",
+    "ITGC-04": "PASS"
+  },
+  "injected_change": "One processed ERP-to-AR invoice event amount increased by GBP 1.00",
+  "controls": {
+    "ITGC-01": "PASS",
+    "ITGC-02": "PASS",
+    "ITGC-03": "FAIL",
+    "ITGC-04": "PASS"
+  },
+  "expected_event_amount_variance": "1.00",
+  "actual_event_amount_variance": "1.00",
+  "mutated_event_amount_count": 1,
+  "overall_status": "FAIL",
+  "evidence_directory": "evidence/194404d2-d386-4164-8e3f-3064a891b04d_20261229T054150248653Z",
+  "manifest_checksums_verified": true,
+  "test_database_removed": true
+}

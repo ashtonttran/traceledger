@@ -103,7 +103,7 @@ services:
       financial-worker:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:8080/ && wget --quiet --tries=1 --spider http://127.0.0.1:8080/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -124,13 +124,61 @@ services:
     depends_on:
       web:
         condition: service_healthy
+  uat-worker:
+    <<: *app
+    build:
+      context: .
+      target: uat-worker
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    network_mode: "service:web"
+    environment:
+      <<: *database-environment
+      ASSURANCE_PASSWORD: ${ASSURANCE_PASSWORD:?Set ASSURANCE_PASSWORD in .env}
+      UAT_BASE_URL: http://127.0.0.1:8080
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from traceledger.db import make_engine; from sqlalchemy import text; import sys;
+          e=make_engine(); c=e.connect();
+          ok=c.execute(text("SELECT EXISTS(SELECT 1 FROM assurance.uat_worker WHERE last_seen_at > now()-interval '20 seconds')")).scalar_one();
+          c.close(); e.dispose(); sys.exit(0 if ok else 1)
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  uat-checks:
+    <<: *app
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: .
+      target: uat-checks
+    profiles: ["uat-test"]
+    network_mode: "service:web"
+    environment:
+      UAT_TEST_BASE_URL: http://127.0.0.1:8080
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      uat-worker:
+        condition: service_healthy
   tools:
     <<: *app
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     profiles: ["tools"]
+    environment:
+      <<: *database-environment
+      ASSURANCE_PASSWORD: ${ASSURANCE_PASSWORD:?Set ASSURANCE_PASSWORD in .env}
     volumes:
       - ./data:/app/data
       - ./artifacts:/app/artifacts
+      - ./evidence:/app/evidence
     entrypoint: ["traceledger"]
     depends_on:
       migrate:
@@ -141,6 +189,9 @@ services:
       context: .
       target: checks
     profiles: ["test"]
+    environment:
+      <<: *database-environment
+      ASSURANCE_PASSWORD: ${ASSURANCE_PASSWORD:?Set ASSURANCE_PASSWORD in .env}
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     volumes:
       - ./artifacts:/app/artifacts

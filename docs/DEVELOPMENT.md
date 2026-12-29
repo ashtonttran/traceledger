@@ -1,109 +1,62 @@
-# other setup options
+# running and checking the code
 
-these are the extra setup details for people working on the code. the main [readme](../README.md) covers the usual docker setup.
+## local docker setup
 
-## linux and macos
+i use docker desktop with linux containers. the [readme](../README.md#how-i-start-it) contains the initial `.env` setup. both database passwords must be configured before compose starts.
 
-```bash
-cp .env.example .env
-# set a local password in .env
-mkdir -p data/raw artifacts
-export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
-docker compose up --build --wait api
-curl --fail http://127.0.0.1:8000/health/ready
+```powershell
+New-Item -ItemType Directory -Force data/raw, artifacts
+docker compose config --quiet
+docker compose up --build --wait web uat-worker
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/health/ready
+```
+
+the expected schema is `0008`. six persistent services should be healthy and `migrate` should exit `0`. `docker compose down` keeps saved data. i do not delete the database volume as part of a normal restart.
+
+on linux or macos, i use `mkdir -p data/raw artifacts` and set `LOCAL_UID=$(id -u)` and `LOCAL_GID=$(id -g)` in the shell before starting compose so containers can write to bind mounts.
+
+## automated checks
+
+```powershell
 docker compose --profile test run --build --rm checks
+docker compose --profile browser run --build --rm browser-checks
+docker compose --profile uat-test run --build --rm uat-checks
 ```
 
-skip the copy command if your `.env` is already set up. the user and group settings let the containers write sample files and test results to your project folder. windows uses the defaults with docker desktop.
+the backend command checks the frozen lockfile, ruff lint/format, migrations, and tests in a uniquely named disposable database. it removes only that database. `scripts/check_phase1.py` retains its filename but runs the current backend suite. results are `artifacts/phase4-backend-tests.xml` and `.json`.
 
-## run python without docker
+browser checks require the running app. they use actual uploads, browser forms, and database records; screenshots and traces are retained on failure. results are `artifacts/phase4-browser-tests.xml` and `.json`. live-worker checks are separately marked `uat_e2e` and write `artifacts/phase3-uat-runtime.xml`; they are excluded from the normal backend total.
 
-use python 3.12, uv 0.14.0, and postgresql 17. uv installs the exact package versions saved in `uv.lock`.
+for a focused control check:
 
 ```powershell
-python -m pip install uv==0.14.0
-uv sync --frozen
-# set PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE locally
-uv run alembic upgrade head
-uv run uvicorn traceledger.api:app --host 127.0.0.1 --port 8000
+docker compose --profile test run --build --rm checks tests/test_final_assurance.py
 ```
 
-`DATABASE_URL` can be used instead of the separate database settings. if a password contains special url characters, escape them correctly. don't put real passwords in the repository or command output.
+## frontend development
 
-## run tests without docker
-
-create a separate empty test database first. use a local practice database, never a production one.
+i use node 24 from `frontend/`:
 
 ```powershell
-$env:TEST_DATABASE_URL='postgresql+psycopg://user:escaped-password@localhost:5432/traceledger_test'
-$env:TRACELEDGER_REQUIRE_POSTGRES='1'
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -ra
+npm ci
+npm run dev
+npm run typecheck
+npm test
+npm run format:check
+npm run build
 ```
 
-the tests set up their tables and leave saved sample records in that database. repeat imports are safe. if `TEST_DATABASE_URL` is missing, database tests are skipped in optional local mode. setting `TRACELEDGER_REQUIRE_POSTGRES=1` makes the required check fail instead.
+vite forwards api requests to the local fastapi service. the docker frontend build runs type, formatting, money-test, and production-build checks. typescript rejects unused local variables and parameters.
 
-for just the small tests that don't need a database:
+## python development
 
-```powershell
-uv run pytest -m "not integration"
-```
+i use python 3.12 and uv 0.14.0 with `uv sync --frozen`. native processes use local postgres settings with host port `5433`. `python -m traceledger.bootstrap` applies migrations and configures the reader. the api, import worker, financial worker, and uat worker run separately; the docker uat image also supplies node, chromium, and the predefined browser runner.
 
-the docker `checks` command handles the temporary test database for you. the database user needs `CREATEDB` permission; the default local compose owner has it. test-only packages stay out of the normal app image.
+for native backend tests, i supply an isolated `TEST_DATABASE_URL`, set `TRACELEDGER_REQUIRE_POSTGRES=1` and `ASSURANCE_PASSWORD`, and run `uv run pytest -ra`. optional local mode can skip database tests when the url is absent; those skips do not satisfy the required gate. credentials stay in the environment.
 
-## data import options
+## data and evidence
 
-use `--limit 10000` to select exactly the first 10,000 original data rows before checking them. use `--full` for the whole file. don't combine the two options.
+i generate samples with `tools fixture`, fetch the attributed public workbook with `tools fetch-public`, and import through the dashboard's preview/confirmation flow. the explicit cli import uses `tools ingest <path> --origin SYNTHETIC --full`, or `--limit <count>` instead of `--full`. the limit selects original source rows before validation.
 
-the planned million-row run uses:
-
-```powershell
-docker compose run --rm tools ingest data/raw/online_retail_II.xlsx --origin PUBLIC --limit 1000000
-```
-
-this command is available, but the full million-row benchmark hasn't been run yet.
-
-`fetch-public --expected-sha256 <digest>` checks a download against a previously trusted file fingerprint. without that option, the download's actual fingerprint is recorded. public files come from the official uci download link. a caller choosing `PUBLIC` is declaring the file's source; that label alone doesn't prove that an arbitrary file is public.
-
-files are never silently overwritten. use a new path for a new sample or download.
-
-## health checks and saved results
-
-- `GET /health/live`: the app process is running.
-- `GET /health/ready`: the database is reachable and its setup is current.
-- `artifacts/phase1-docker-tests.xml`: detailed test results.
-- `artifacts/phase1-docker-tests.json`: test totals and pass/fail status.
-- `docs/validation/phase1_docker.json`: the saved phase 1 docker verification report.
-
-setup changes use numbered database updates called migrations. the current version is `0004`. saved source and posted financial records can't be edited through the app. future changes add a new migration; restoring a trusted backup is the rollback option for retained history.
-
-## phase 1.5 dashboard
-
-`docker compose up --build --wait web` starts the app, file-import worker, and dashboard. open `http://127.0.0.1:8080`. the existing api remains on port 8000.
-
-for frontend work outside docker, use node 24: `cd frontend`, `npm ci`, then `npm run dev`. vite forwards api requests to the local fastapi service. start the import worker in another project-root terminal with `uv run python -m traceledger.import_jobs`, using the same database settings and working directory as the api.
-
-`npm run build` checks types and builds the frontend. `npm test` checks exact money formatting, and `npm run format:check` checks formatting. browser checks run with `docker compose --profile browser run --build --rm browser-checks` after starting the web service.
-
-phase 1.5 result files are `artifacts/phase15-backend-tests.xml`, `artifacts/phase15-backend-tests.json`, `artifacts/phase15-browser-tests.xml`, and `artifacts/phase15-browser-tests.json`. screenshots and failure traces are also saved under `artifacts/`. the browser's temporary download directory is inside its container so chromium can finish downloads before copying them onto the windows mount.
-
-## phase 2 financial services
-
-set separate `POSTGRES_PASSWORD` and `ASSURANCE_PASSWORD` values in local `.env`. `docker compose up --build --wait web` starts postgres, migrations/login setup, api, import worker, financial worker, and web. `migrate` should exit `0`; five persistent services should be healthy. run `docker compose run --rm migrate` to rerun the idempotent setup.
-
-for a native developer setup, run `uv run python -m traceledger.bootstrap` for migrations/login configuration and `uv run python -m traceledger.financial_worker` in a separate terminal, alongside the api and existing import worker. all use the same postgres environment. financial services require current migrations.
-
-the old `scripts/check_phase1.py` command now runs all backend phases. use `docker compose --profile test run --build --rm checks`; output is `artifacts/phase2-backend-tests.xml` and `.json`. frontend type/build/money/format checks run in the frontend build. `docker compose --profile browser run --build --rm browser-checks` runs the complete real-browser suite and writes `artifacts/phase2-browser-tests.xml` and `.json`.
-
-with the official source at `data/raw/online_retail_II.xlsx`, reproduce clean-database benchmarks using:
-
-```powershell
-docker compose --profile test run --build --rm `
-  -v "${PWD}/data:/app/data" --entrypoint python checks `
-  scripts/benchmark_phase2.py --million
-```
-
-the script performs one fixture warm-up, three independent fresh-database trials at 10k and 100k lines, and one optional million-line capacity trial. it drops only the uniquely named databases it creates and saves measured output in `artifacts/phase2-benchmarks.json`. it does not benchmark an existing target as a fresh migration.
-
-open `/systems/target` for manual operations, `/systems/subledger` for receivables, `/systems/general-ledger` for journals/accounts, `/systems/migration` for runs, `/systems/integration` for events, and `/systems/lineage` for cross-system references. [database access](DATABASE_ACCESS.md) gives exact psql/dbeaver/pgadmin settings and independent sql examples. [validation](PHASE_2_VALIDATION.md) lists verified results and limits.
+[database access](DATABASE_ACCESS.md), [control commands](../CONTROLS.md), and [evidence examples](EVIDENCE_REPORTS.md) cover independent verification. local raw files, uploads, screenshots, generated evidence, credentials, and test output are ignored by git. only selected synthetic report copies and small validation records are published.

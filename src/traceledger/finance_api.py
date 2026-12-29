@@ -323,34 +323,36 @@ def legacy(
         "offset": (page - 1) * page_size,
     }
     where = """r.snapshot_id=:snapshot AND
-        (COALESCE(r.raw_values->'Invoice'->>'value','') ILIKE :q
-        OR COALESCE(r.raw_values->'Customer ID'->>'value','') ILIKE :q
-        OR COALESCE(r.raw_values->'StockCode'->>'value','') ILIKE :q)
-        AND COALESCE(r.raw_values->'Customer ID'->>'value','') ILIKE :customer
-        AND COALESCE(r.raw_values->'StockCode'->>'value','') ILIKE :product
+        (COALESCE(r.canonical_values->'Invoice'->>'value','') ILIKE :q
+        OR COALESCE(r.canonical_values->'Customer ID'->>'value','') ILIKE :q
+        OR COALESCE(r.canonical_values->'StockCode'->>'value','') ILIKE :q)
+        AND COALESCE(r.canonical_values->'Customer ID'->>'value','') ILIKE :customer
+        AND COALESCE(r.canonical_values->'StockCode'->>'value','') ILIKE :product
         AND (:cancel='ALL' OR r.cancellation=(:cancel='YES'))
         AND (CAST(:from AS date) IS NULL OR r.invoice_at::date>=CAST(:from AS date))
         AND (CAST(:to AS date) IS NULL OR r.invoice_at::date<=CAST(:to AS date))"""
     if view == "invoices":
-        sql = f"""SELECT r.raw_values->'Invoice'->>'value' invoice_number,count(*) source_lines,
+        sql = f"""SELECT r.canonical_values->'Invoice'->>'value' invoice_number,
+            count(*) source_lines,
             count(*) FILTER(WHERE disposition='ACCEPTED') accepted_lines,
             sum(amount_gbp) accepted_amount,
             min(invoice_at) invoice_at,bool_or(cancellation) cancellation,
-            jsonb_agg(DISTINCT r.raw_values->'Customer ID'->>'value') source_customers
-            FROM legacy.invoice_line r WHERE {where} GROUP BY r.raw_values->'Invoice'->>'value'"""
+            jsonb_agg(DISTINCT r.canonical_values->'Customer ID'->>'value') source_customers
+            FROM legacy.invoice_line r WHERE {where}
+            GROUP BY r.canonical_values->'Invoice'->>'value'"""
     elif view in ("customers", "products"):
         field = "Customer ID" if view == "customers" else "StockCode"
-        sql = f"""SELECT r.raw_values->'{field}'->>'value' source_identifier,
+        sql = f"""SELECT r.canonical_values->'{field}'->>'value' source_identifier,
             count(*) source_lines,sum(amount_gbp) accepted_amount FROM legacy.invoice_line r
-            WHERE {where} GROUP BY r.raw_values->'{field}'->>'value'"""
+            WHERE {where} GROUP BY r.canonical_values->'{field}'->>'value'"""
     else:
         sql = f"""SELECT id,sheet_name,row_ordinal,disposition,raw_values,reasons,
-            COALESCE(invoice_number,raw_values->'Invoice'->>'value') invoice_number,
-            COALESCE(stock_code,raw_values->'StockCode'->>'value') stock_code,
-            COALESCE(quantity::text,raw_values->'Quantity'->>'value') quantity,
-            COALESCE(unit_price::text,raw_values->'Price'->>'value') unit_price,amount_gbp,
-            COALESCE(invoice_at::text,raw_values->'InvoiceDate'->>'value') invoice_at,
-            COALESCE(customer_id,raw_values->'Customer ID'->>'value') customer_id,cancellation
+            COALESCE(invoice_number,canonical_values->'Invoice'->>'value') invoice_number,
+            COALESCE(stock_code,canonical_values->'StockCode'->>'value') stock_code,
+            COALESCE(quantity::text,canonical_values->'Quantity'->>'value') quantity,
+            COALESCE(unit_price::text,canonical_values->'Price'->>'value') unit_price,amount_gbp,
+            COALESCE(invoice_at::text,canonical_values->'InvoiceDate'->>'value') invoice_at,
+            COALESCE(customer_id,canonical_values->'Customer ID'->>'value') customer_id,cancellation
             FROM legacy.invoice_line r WHERE {where}"""
     with request.app.state.engine.connect() as c:
         f.one(c, "SELECT id FROM dataset_snapshot WHERE id=:snapshot AND sealed", p)
@@ -417,88 +419,92 @@ def summary(request: Request, as_of: date | None = None):
     return response(totals)
 
 
+def lineage_records(c, id_, snapshot_id=None):
+    # Resolve invoice, source row, order, receipt, credit, allocation, event, AR or GL id.
+    docs = f.rows(
+        c,
+        """SELECT DISTINCT i.* FROM erp.invoice i WHERE i.id::text=:id
+        OR i.order_id::text=:id OR (i.source_invoice_number=:id AND
+            i.source_snapshot_id=:snapshot)
+        OR EXISTS(SELECT 1 FROM erp.invoice_line l WHERE l.invoice_id=i.id AND
+            l.source_row_id=:id
+            AND (CAST(:snapshot AS text) IS NULL OR l.source_snapshot_id=:snapshot))
+        OR EXISTS(SELECT 1 FROM integration.event e WHERE e.invoice_id=i.id
+            AND (e.id::text=:id OR e.source_entity_id::text=:id OR e.receipt_id::text=:id))
+        OR EXISTS(SELECT 1 FROM ar.entry a LEFT JOIN gl.journal j ON j.ar_entry_id=a.id
+            WHERE a.invoice_id=i.id AND (a.id::text=:id OR j.id::text=:id)) LIMIT 100""",
+        {"id": id_, "snapshot": snapshot_id},
+    )
+    ids = [d["id"] for d in docs]
+    receipts = f.rows(
+        c,
+        """SELECT id FROM erp.cash_receipt WHERE id::text=:id
+        UNION SELECT receipt_id FROM integration.event WHERE id::text=:id
+        UNION SELECT a.receipt_id FROM ar.entry a LEFT JOIN gl.journal j ON
+            j.ar_entry_id=a.id
+        WHERE a.id::text=:id OR j.id::text=:id""",
+        {"id": id_},
+    )
+    receipt_ids = [r["id"] for r in receipts if r["id"]]
+    p = {"ids": ids, "id": id_, "receipts": receipt_ids}
+    result = {
+        "invoices": docs,
+        "legacy_rows": f.rows(
+            c,
+            """SELECT r.snapshot_id,r.id source_row_id,
+            r.sheet_name,r.row_ordinal,r.disposition,r.raw_values::text original_values
+            FROM source_row r WHERE r.id=:id OR EXISTS(SELECT 1 FROM erp.invoice_line l
+                WHERE l.invoice_id=ANY(:ids) AND (l.source_snapshot_id,l.source_row_id)=
+                    (r.snapshot_id,r.id))
+            ORDER BY r.snapshot_id,r.selection_ordinal LIMIT 1000""",
+            p,
+        ),
+        "source_rows": f.rows(
+            c,
+            """SELECT s.snapshot_id,s.source_row_id,s.run_id,s.disposition,s.reasons,
+            r.sheet_name,r.row_ordinal FROM staging.record s JOIN source_row r
+            ON (s.snapshot_id,s.source_row_id)=(r.snapshot_id,r.id)
+            WHERE s.target_invoice_id=ANY(:ids) OR s.source_row_id=:id ORDER BY
+                s.run_id,s.source_row_id LIMIT 1000""",
+            p,
+        ),
+        "events": f.rows(
+            c,
+            (
+                "SELECT * FROM integration.event WHERE receipt_id=ANY(:receipts) OR "
+                "invoice_id=ANY(:ids) OR "
+                "id::text=:id OR receipt_id::text=:id ORDER BY created_at LIMIT "
+                "1000"
+            ),
+            p,
+        ),
+        "ar_entries": f.rows(
+            c,
+            (
+                "SELECT * FROM ar.entry WHERE receipt_id=ANY(:receipts) OR "
+                "invoice_id=ANY(:ids) OR "
+                "receipt_id::text=:id OR id::text=:id ORDER BY created_at LIMIT "
+                "1000"
+            ),
+            p,
+        ),
+        "journals": f.rows(
+            c,
+            """SELECT j.* FROM gl.journal j JOIN ar.entry a ON a.id=j.ar_entry_id
+            WHERE a.receipt_id=ANY(:receipts) OR a.invoice_id=ANY(:ids)
+            OR a.receipt_id::text=:id OR j.id::text=:id ORDER
+                BY j.created_at LIMIT 1000""",
+            p,
+        ),
+    }
+    result["limits"] = {"invoices": 100, "related_records_per_category": 1000}
+    return result
+
+
 @router.get("/lineage/{id_}")
 def lineage(request: Request, id_: str, snapshot_id: str | None = None):
     with request.app.state.engine.connect() as c:
-        # Resolve invoice, source row, order, receipt, credit, allocation, event, AR or GL id.
-        docs = f.rows(
-            c,
-            """SELECT DISTINCT i.* FROM erp.invoice i WHERE i.id::text=:id
-            OR i.order_id::text=:id OR (i.source_invoice_number=:id AND
-                i.source_snapshot_id=:snapshot)
-            OR EXISTS(SELECT 1 FROM erp.invoice_line l WHERE l.invoice_id=i.id AND
-                l.source_row_id=:id
-                AND (CAST(:snapshot AS text) IS NULL OR l.source_snapshot_id=:snapshot))
-            OR EXISTS(SELECT 1 FROM integration.event e WHERE e.invoice_id=i.id
-                AND (e.id::text=:id OR e.source_entity_id::text=:id OR e.receipt_id::text=:id))
-            OR EXISTS(SELECT 1 FROM ar.entry a LEFT JOIN gl.journal j ON j.ar_entry_id=a.id
-                WHERE a.invoice_id=i.id AND (a.id::text=:id OR j.id::text=:id)) LIMIT 100""",
-            {"id": id_, "snapshot": snapshot_id},
-        )
-        ids = [d["id"] for d in docs]
-        receipts = f.rows(
-            c,
-            """SELECT id FROM erp.cash_receipt WHERE id::text=:id
-            UNION SELECT receipt_id FROM integration.event WHERE id::text=:id
-            UNION SELECT a.receipt_id FROM ar.entry a LEFT JOIN gl.journal j ON
-                j.ar_entry_id=a.id
-            WHERE a.id::text=:id OR j.id::text=:id""",
-            {"id": id_},
-        )
-        receipt_ids = [r["id"] for r in receipts if r["id"]]
-        p = {"ids": ids, "id": id_, "receipts": receipt_ids}
-        result = {
-            "invoices": docs,
-            "legacy_rows": f.rows(
-                c,
-                """SELECT r.snapshot_id,r.id source_row_id,
-                r.sheet_name,r.row_ordinal,r.disposition,r.raw_values::text original_values
-                FROM source_row r WHERE r.id=:id OR EXISTS(SELECT 1 FROM erp.invoice_line l
-                    WHERE l.invoice_id=ANY(:ids) AND (l.source_snapshot_id,l.source_row_id)=
-                        (r.snapshot_id,r.id))
-                ORDER BY r.snapshot_id,r.selection_ordinal LIMIT 1000""",
-                p,
-            ),
-            "source_rows": f.rows(
-                c,
-                """SELECT s.snapshot_id,s.source_row_id,s.run_id,s.disposition,s.reasons,
-                r.sheet_name,r.row_ordinal FROM staging.record s JOIN source_row r
-                ON (s.snapshot_id,s.source_row_id)=(r.snapshot_id,r.id)
-                WHERE s.target_invoice_id=ANY(:ids) OR s.source_row_id=:id ORDER BY
-                    s.run_id,s.source_row_id LIMIT 1000""",
-                p,
-            ),
-            "events": f.rows(
-                c,
-                (
-                    "SELECT * FROM integration.event WHERE receipt_id=ANY(:receipts) OR "
-                    "invoice_id=ANY(:ids) OR "
-                    "id::text=:id OR receipt_id::text=:id ORDER BY created_at LIMIT "
-                    "1000"
-                ),
-                p,
-            ),
-            "ar_entries": f.rows(
-                c,
-                (
-                    "SELECT * FROM ar.entry WHERE receipt_id=ANY(:receipts) OR "
-                    "invoice_id=ANY(:ids) OR "
-                    "receipt_id::text=:id OR id::text=:id ORDER BY created_at LIMIT "
-                    "1000"
-                ),
-                p,
-            ),
-            "journals": f.rows(
-                c,
-                """SELECT j.* FROM gl.journal j JOIN ar.entry a ON a.id=j.ar_entry_id
-                WHERE a.receipt_id=ANY(:receipts) OR a.invoice_id=ANY(:ids)
-                OR a.receipt_id::text=:id OR j.id::text=:id ORDER
-                    BY j.created_at LIMIT 1000""",
-                p,
-            ),
-        }
-        result["limits"] = {"invoices": 100, "related_records_per_category": 1000}
-    return response(result)
+        return response(lineage_records(c, id_, snapshot_id))
 
 
 @router.get("/migrations/{id_}/records")

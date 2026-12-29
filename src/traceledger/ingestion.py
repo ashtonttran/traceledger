@@ -7,7 +7,6 @@ from collections.abc import Callable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from openpyxl import load_workbook
 from psycopg.types.json import Jsonb
 from sqlalchemy import text
 
@@ -22,6 +21,13 @@ from traceledger.provenance import (
     digest,
     file_digest,
     line_id,
+)
+from traceledger.source_files import (
+    MAPPING_VERSION,
+    header_names,
+    mapping_errors,
+    normalize_mapped,
+    open_source,
 )
 
 RAW_COLUMNS = (
@@ -65,7 +71,7 @@ def copy_rows(connection, table: str, columns: tuple, rows: list):
 def archive_input(path: Path, archive: Path) -> tuple[Path, str]:
     sha = file_digest(path)
     archive.mkdir(parents=True, exist_ok=True)
-    destination = archive / f"{sha}.xlsx"
+    destination = archive / f"{sha}{path.suffix.lower()}"
     if destination.exists():
         if file_digest(destination) != sha:
             raise ValueError("Archived source digest mismatch; restore trusted source")
@@ -96,6 +102,7 @@ def ingest(
     archive: Path = Path("data/raw/archive"),
     progress: Callable[[dict], None] | None = None,
     input_filename: str | None = None,
+    column_mapping: dict | None = None,
 ) -> dict:
     if origin not in {"PUBLIC", "SYNTHETIC"}:
         raise ValueError("Explicit origin PUBLIC or SYNTHETIC is required")
@@ -119,12 +126,31 @@ def ingest(
         "rules_version": RULES_VERSION,
         "selection": selection,
     }
-    workbook = load_workbook(source, read_only=True, data_only=False)
+    if column_mapping is not None:
+        identity.update(
+            file_format=path.suffix.lower()[1:],
+            column_mapping=column_mapping,
+            column_mapping_version=MAPPING_VERSION,
+        )
+    if path.suffix.lower() == ".csv":
+        selection["order"] = (
+            "CSV logical record ordinal; header excluded; quoted newlines stay within a record"
+        )
+    workbook_context = open_source(source)
+    workbook = workbook_context.__enter__()
     try:
+        if column_mapping is not None and set(column_mapping) != {
+            sheet.title for sheet in workbook.worksheets
+        }:
+            raise ValueError("Mappings must identify every worksheet exactly once")
         total_rows = (
             limit
             if limit is not None
-            else sum(max((sheet.max_row or 1) - 1, 0) for sheet in workbook.worksheets)
+            else (
+                None
+                if path.suffix.lower() == ".csv"
+                else sum(max((sheet.max_row or 1) - 1, 0) for sheet in workbook.worksheets)
+            )
         )
         report(stage="reading_workbook", total_rows=total_rows)
         metadata = {prop.name: prop.value for prop in workbook.custom_doc_props}
@@ -159,6 +185,14 @@ def ingest(
                 return existing
             citation = UCI_CITATION if origin == "PUBLIC" else SYNTHETIC_CITATION
             license_name = UCI_LICENSE if origin == "PUBLIC" else "CC0-1.0 (synthetic fixture)"
+            if origin == "PUBLIC" and column_mapping is not None:
+                citation = (
+                    "User-declared public dataset; publisher and source license "
+                    "not independently verified"
+                )
+                license_name = (
+                    "Not supplied; verify the original source license before redistribution"
+                )
             # Temporary counters remain invisible outside this transaction; sealing validates them.
             connection.execute(
                 text("""
@@ -213,16 +247,26 @@ def ingest(
                 header = next(rows, None)
                 if header is None:
                     raise ValueError(f"Missing header in sheet {sheet.title}")
-                names = [ALIASES.get(str(v).strip(), str(v).strip()) for v in header]
-                if len(set(names)) != len(names) or set(names) != set(HEADERS):
-                    raise ValueError(f"Unexpected or duplicate columns in sheet {sheet.title}")
+                if column_mapping is None:
+                    names = [ALIASES.get(str(v).strip(), str(v).strip()) for v in header]
+                    if len(set(names)) != len(names) or set(names) != set(HEADERS):
+                        raise ValueError(f"Unexpected or duplicate columns in sheet {sheet.title}")
+                    mapping = None
+                else:
+                    names = header_names(header)
+                    mapping = column_mapping.get(sheet.title, {})
+                    errors = mapping_errors(names, mapping)
+                    if errors:
+                        raise ValueError(f"{sheet.title}: {'; '.join(errors)}")
                 sheet_count = 0
                 for row_index, values in enumerate(rows, start=2):
                     if limit is not None and count == limit:
                         break
                     row = dict(zip(names, values, strict=True))
                     raw = {k: raw_cell(v) for k, v in row.items()}
-                    parsed = normalize(row)
+                    parsed = (
+                        normalize_mapped(row, mapping) if mapping is not None else normalize(row)
+                    )
                     row_id = line_id(sha, sheet.title, row_index)
                     count += 1
                     sheet_count += 1
@@ -309,4 +353,4 @@ def ingest(
             )
             return manifest
     finally:
-        workbook.close()
+        workbook_context.__exit__(None, None, None)

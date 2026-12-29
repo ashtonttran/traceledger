@@ -1,0 +1,5 @@
+order_number,product_id,units_sold,amount_each,created_at,customer_code,notes,ignore_me
+SYN-MAP-001,P1,3,0.335,2042-06-01T10:00:00,C1,"SIMULATED quoted, item",preserved
+SYN-MAP-001,P2,2,10.00,2042-06-01T10:00:00,C1,,retained
+SYN-MAP-002,P1,bad,50,2042-06-01T10:00:00,C1,invalid quantity,
+SYN-MAP-003,P1,1,"1,234.56",01/02/2042,,ambiguous price and date,

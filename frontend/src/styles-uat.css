@@ -1,0 +1,51 @@
+.uat-steps {
+  list-style: none;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.uat-steps > li {
+  border: 1px solid #d1dfd9;
+  border-radius: 6px;
+  padding: 14px;
+}
+.uat-steps summary {
+  cursor: pointer;
+  line-height: 1.8;
+}
+.uat-steps pre,
+.panel pre,
+.drawer pre,
+main > details pre {
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: #f2f7f4;
+  font-size: 12px;
+}
+.uat-screenshot {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #bdcfc5;
+}
+.financial-field textarea {
+  min-height: 90px;
+  border: 1px solid #b5c5bf;
+  border-radius: 5px;
+  padding: 8px;
+  max-width: 100%;
+}
+.financial-field:has(.uat-definition) {
+  flex: 1 1 100%;
+}
+.uat-definition {
+  min-height: 300px !important;
+  width: 100%;
+  font-family: monospace;
+}
+main > details,
+main > [role='status'] {
+  margin: 16px 0;
+}

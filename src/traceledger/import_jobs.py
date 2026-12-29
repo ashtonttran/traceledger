@@ -1,4 +1,4 @@
-"""PostgreSQL-backed file-import worker, separate from future business test runs."""
+"""PostgreSQL-backed file-import queue, progress tracking, and recovery."""
 
 import os
 import socket
@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from traceledger.db import make_engine
 from traceledger.ingestion import ingest
+from traceledger.provenance import file_digest
 
 LEASE_SECONDS = 300
 MAX_ATTEMPTS = 3
@@ -102,6 +103,8 @@ def process_job(engine, job: dict, worker_id: str):
     try:
         # storage_name is server-generated; an upload filename never chooses a local path.
         storage = data_dir() / "uploads" / job["storage_name"]
+        if job.get("file_sha256") and file_digest(storage) != job["file_sha256"]:
+            raise ValueError("Uploaded file fingerprint changed after confirmation")
         manifest = ingest(
             engine,
             storage,
@@ -110,6 +113,7 @@ def process_job(engine, job: dict, worker_id: str):
             archive=data_dir() / "raw" / "archive",
             progress=progress,
             input_filename=job["filename"],
+            column_mapping=job.get("column_mapping"),
         )
         # The source transaction has committed before the job becomes successful.
         with engine.begin() as connection:

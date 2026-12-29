@@ -148,7 +148,7 @@ def test_readiness_checks_migrated_postgres(pg_engine):
     with TestClient(app) as client:
         response = client.get("/health/ready")
     assert response.status_code == 200
-    assert response.json()["schema_revision"] == "0004"
+    assert response.json()["schema_revision"] == "0008"
 
 
 def clone_open_snapshot(connection, original, new_id):

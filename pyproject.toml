@@ -28,7 +28,8 @@ packages = ["src/traceledger"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: requires an isolated PostgreSQL database via TEST_DATABASE_URL"]
+addopts = "-m 'not uat_e2e'"
+markers = ["integration: requires an isolated PostgreSQL database via TEST_DATABASE_URL", "uat_e2e: real Playwright worker and SQL execution against the local application"]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,48 @@
+<testsuites id="" name="" tests="18" failures="0" skipped="0" errors="0" time="103.661785">
+<testsuite name="columns.spec.ts" timestamp="2026-12-29T05:57:57.518Z" hostname="chromium" tests="1" failures="0" skipped="0" time="6.301" errors="0">
+<testcase name="CSV preview requires manual price mapping and confirmation, then migrates with exact reconciliation" classname="columns.spec.ts" time="6.301">
+</testcase>
+</testsuite>
+<testsuite name="dashboard.spec.ts" timestamp="2026-12-29T05:57:57.518Z" hostname="chromium" tests="8" failures="0" skipped="0" time="14.923" errors="0">
+<testcase name="real upload, saved progress, transactions, review reasons, and provenance" classname="dashboard.spec.ts" time="3.89">
+</testcase>
+<testcase name="invalid workbook produces an honest upload error" classname="dashboard.spec.ts" time="0.551">
+</testcase>
+<testcase name="failed ingestion is persisted and can be inspected again" classname="dashboard.spec.ts" time="2.268">
+</testcase>
+<testcase name="empty searches stay empty without fabricated records" classname="dashboard.spec.ts" time="0.628">
+</testcase>
+<testcase name="a real connection failure shows retry and recovers" classname="dashboard.spec.ts" time="0.363">
+</testcase>
+<testcase name="loading state waits for a real delayed backend response" classname="dashboard.spec.ts" time="1.874">
+</testcase>
+<testcase name="mobile navigation and tables fit a narrow viewport" classname="dashboard.spec.ts" time="0.853">
+</testcase>
+<testcase name="workspace views and upload dialog pass the automated wcag 2 aa scan" classname="dashboard.spec.ts" time="4.496">
+</testcase>
+</testsuite>
+<testsuite name="financial.spec.ts" timestamp="2026-12-29T05:57:57.518Z" hostname="chromium" tests="3" failures="0" skipped="0" time="18.093" errors="0">
+<testcase name="browser creates an order, invoices it, applies cash and credit, and follows the ledgers" classname="financial.spec.ts" time="6.376">
+</testcase>
+<testcase name="historical migration and rerun preserve source population, financial effects and lineage" classname="financial.spec.ts" time="6.341">
+</testcase>
+<testcase name="financial views expose actual empty, loading, error, mobile and accessible states" classname="financial.spec.ts" time="5.376">
+</testcase>
+</testsuite>
+<testsuite name="investigation.spec.ts" timestamp="2026-12-29T05:57:57.518Z" hostname="chromium" tests="2" failures="0" skipped="0" time="34.605" errors="0">
+<testcase name="a genuine UAT failure is investigated, documented, and resolved only after a linked successful retest" classname="investigation.spec.ts" time="31.443">
+</testcase>
+<testcase name="reconciliation and severity rules use existing modal controls" classname="investigation.spec.ts" time="3.162">
+</testcase>
+</testsuite>
+<testsuite name="uat.spec.ts" timestamp="2026-12-29T05:57:57.518Z" hostname="chromium" tests="4" failures="0" skipped="0" time="26.073" errors="0">
+<testcase name="inspect opens accessible dialogs and restores focus when closed" classname="uat.spec.ts" time="1.635">
+</testcase>
+<testcase name="requirements can be created and edited without changing their identifier" classname="uat.spec.ts" time="0.765">
+</testcase>
+<testcase name="users configure a copied case, execute it and inspect a genuine failed SQL assertion" classname="uat.spec.ts" time="15.563">
+</testcase>
+<testcase name="a failed browser step exposes its real screenshot and UAT pages remain accessible" classname="uat.spec.ts" time="8.11">
+</testcase>
+</testsuite>
+</testsuites>

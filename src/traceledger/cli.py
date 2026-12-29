@@ -43,7 +43,7 @@ def fetch_public(destination: Path, expected_sha256: str | None = None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TraceLedger developer data tasks (Phase 1)")
+    parser = argparse.ArgumentParser(description="TraceLedger dataset tools")
     tasks = parser.add_subparsers(dest="task", required=True)
     fixture = tasks.add_parser("fixture", help="Generate labeled synthetic XLSX")
     fixture.add_argument("path", type=Path)

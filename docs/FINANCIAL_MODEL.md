@@ -1,6 +1,6 @@
 # the practice accounting model
 
-i use a gbp practice accounting model as the system under test. generated financial activity is simulated; the ledger records and balances are actual database results.
+i use a gbp (great britain pounds 🍵💂) practice accounting model as the system under test. generated financial activity is simulated; the ledger records and balances are actual database results.
 
 ## original history and simulated information
 
